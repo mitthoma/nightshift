@@ -116,7 +116,127 @@
     "outcome": "pr_opened",
     "blockedPaths": [],
     "pullRequest": 7,
-    "status": "open",
+    "status": "merged_as_is",
+    "humanCommits": 0
+  },
+  {
+    "schema": 1,
+    "repo": "mitthoma/pq-tracker",
+    "issue": {
+      "number": 10,
+      "title": "Refuse private and reserved addresses before the scanner connects"
+    },
+    "trigger": "manual",
+    "startedAt": "2026-12-05T20:47:37Z",
+    "finishedAt": "2026-12-05T20:49:41.631Z",
+    "runUrl": "https://github.com/mitthoma/pq-tracker/actions/runs/47567438171",
+    "agent": {
+      "tool": "claude-code",
+      "version": "2.1.337 (Claude Code)",
+      "model": "claude-opus-5-5",
+      "turns": 8,
+      "costUsd": 0.2988,
+      "failed": false,
+      "deniedToolCalls": 1
+    },
+    "checks": [
+      {
+        "name": "npm run lint",
+        "ok": true,
+        "seconds": 2
+      },
+      {
+        "name": "npm test",
+        "ok": true,
+        "seconds": 2
+      },
+      {
+        "name": "npm run build",
+        "ok": true,
+        "seconds": 12
+      },
+      {
+        "name": "npm run typecheck",
+        "ok": true,
+        "seconds": 1
+      }
+    ],
+    "ledger": {
+      "filesChanged": 2,
+      "linesAdded": 234,
+      "linesRemoved": 0,
+      "testLinesAdded": 144,
+      "dependenciesAdded": [],
+      "duplicateBlocksBefore": 0,
+      "duplicateBlocksAfter": 0,
+      "escapeHatchesAdded": 0,
+      "todosAdded": 0,
+      "largestFileLines": 145
+    },
+    "outcome": "pr_opened",
+    "blockedPaths": [],
+    "pullRequest": 12,
+    "status": "merged_after_fixes",
+    "humanCommits": 1
+  },
+  {
+    "schema": 1,
+    "repo": "mitthoma/pq-tracker",
+    "issue": {
+      "number": 11,
+      "title": "Add an endpoint that checks one hostname a visitor supplies"
+    },
+    "trigger": "manual",
+    "startedAt": "2026-12-05T21:33:20Z",
+    "finishedAt": "2026-12-05T21:36:20.861Z",
+    "runUrl": "https://github.com/mitthoma/pq-tracker/actions/runs/47571812929",
+    "agent": {
+      "tool": "claude-code",
+      "version": "2.1.337 (Claude Code)",
+      "model": "claude-opus-5-5",
+      "turns": 14,
+      "costUsd": 0.429,
+      "failed": false,
+      "deniedToolCalls": 2
+    },
+    "checks": [
+      {
+        "name": "npm run lint",
+        "ok": true,
+        "seconds": 2
+      },
+      {
+        "name": "npm test",
+        "ok": true,
+        "seconds": 2
+      },
+      {
+        "name": "npm run build",
+        "ok": true,
+        "seconds": 23
+      },
+      {
+        "name": "npm run typecheck",
+        "ok": true,
+        "seconds": 1
+      }
+    ],
+    "ledger": {
+      "filesChanged": 5,
+      "linesAdded": 329,
+      "linesRemoved": 0,
+      "testLinesAdded": 178,
+      "dependenciesAdded": [],
+      "duplicateBlocksBefore": 0,
+      "duplicateBlocksAfter": 0,
+      "escapeHatchesAdded": 0,
+      "todosAdded": 0,
+      "largestFileLines": 108
+    },
+    "outcome": "pr_opened",
+    "blockedPaths": [],
+    "pullRequest": 14,
+    "status": "merged_as_is",
     "humanCommits": 0
   }
 ]

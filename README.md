@@ -7,13 +7,15 @@ Coding agents work a backlog. I review what they did and publish the numbers, in
 <!-- scoreboard:start -->
 | Runs | Merged as-is | Merged after fixes | Rejected | No pull request | Waiting for review | Total cost |
 |---|---|---|---|---|---|---|
-| 2 | 1 | 0 | 0 | 0 | 1 | $0.80 |
+| 4 | 3 | 1 | 0 | 0 | 0 | $1.52 |
 
-Merged as-is: 1 of 1 decided runs.
+Merged as-is: 3 of 4 decided runs.
 
 | Date | Where | Task | Result | Lines | Cost | Started |
 |---|---|---|---|---|---|---|
-| 2026-12-05 | pq-tracker [#7](https://github.com/mitthoma/pq-tracker/pull/7) | Record when a site switches, so changes over time are kept | waiting for review | +214 / -6 | $0.41 | manual |
+| 2026-12-05 | pq-tracker [#14](https://github.com/mitthoma/pq-tracker/pull/14) | Add an endpoint that checks one hostname a visitor supplies | merged as-is | +329 / -0 | $0.43 | manual |
+| 2026-12-05 | pq-tracker [#12](https://github.com/mitthoma/pq-tracker/pull/12) | Refuse private and reserved addresses before the scanner connects | merged after fixes | +234 / -0 | $0.30 | manual |
+| 2026-12-05 | pq-tracker [#7](https://github.com/mitthoma/pq-tracker/pull/7) | Record when a site switches, so changes over time are kept | merged as-is | +214 / -6 | $0.41 | manual |
 | 2026-12-05 | pq-tracker [#5](https://github.com/mitthoma/pq-tracker/pull/5) | Accept a pasted URL where a hostname is expected | merged as-is | +145 / -2 | $0.38 | manual |
 <!-- scoreboard:end -->
 
