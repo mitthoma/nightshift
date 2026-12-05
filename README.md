@@ -97,6 +97,8 @@ Then add the repo to [`targets.json`](targets.json) so its runs are logged here.
 
 ## Status
 
-Day one. The runner is tested; the first real run has not happened yet. This section gets rewritten when it has.
+The first runs have happened, all on [pq-tracker](https://github.com/mitthoma/pq-tracker) so far. The scoreboard at the top is the record. It is rebuilt from what the target repo shows in public, not written by hand, so a rejected run shows up there the same as a merged one.
+
+The nightly schedule is on. It only picks up issues the maintainer wrote and labeled. Still on GitHub's hosted runners; the move to AWS comes next.
 
 Mitchell Thomas
