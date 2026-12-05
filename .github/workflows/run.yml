@@ -1,0 +1,344 @@
+name: nightshift run
+
+# Called from a target repo. Runs one coding agent on one issue and opens a
+# pull request for a person to review.
+#
+# Three jobs, each with only what it needs:
+#
+#   pick     reads issues. Decides whether anything may run.
+#   agent    runs the agent. Can read the repo and talk to Anthropic.
+#            Cannot write to GitHub.
+#   publish  can write to GitHub. Has no agent credential and never runs code
+#            the agent wrote.
+
+on:
+  workflow_call:
+    inputs:
+      issue:
+        description: Issue number. Blank picks the oldest approved issue.
+        type: string
+        default: ""
+      nightshift_ref:
+        description: Branch or tag of nightshift to run.
+        type: string
+        default: main
+      model:
+        description: Model for the agent. Blank uses Claude Code's default.
+        type: string
+        default: ""
+      max_turns:
+        type: number
+        default: 80
+      max_budget_usd:
+        description: The agent stops when one run reaches this cost.
+        type: string
+        default: "5"
+      monthly_cap_usd:
+        description: Nothing runs once the month's logged cost reaches this.
+        type: string
+        default: "50"
+      node_version:
+        type: string
+        default: "24"
+      install:
+        description: Command that installs the target's dependencies.
+        type: string
+        default: npm ci --no-audit --no-fund
+      checks:
+        description: Commands that must pass, one per line.
+        type: string
+        default: |
+          npm run lint
+          npm test
+          npm run build
+          npm run typecheck
+      allowed_tools:
+        description: Everything the agent may do. Anything else is refused.
+        type: string
+        default: Read,Glob,Grep,Edit,Write,Bash(npm run lint),Bash(npm test),Bash(npm run build),Bash(npm run typecheck),Bash(git status),Bash(git diff *)
+      protected_paths:
+        description: Paths a change may not touch, one per line. A trailing slash means the whole folder.
+        type: string
+        default: |
+          .github/
+          AGENTS.md
+      rules_file:
+        description: File in the target repo given to the agent as standing instructions.
+        type: string
+        default: AGENTS.md
+      ci_workflow:
+        description: Workflow file to start on the new branch. Blank skips it.
+        type: string
+        default: ci.yml
+      federation_rule_id:
+        description: Anthropic workload identity federation rule (fdrl_...). An identifier, not a secret.
+        type: string
+        default: ""
+      organization_id:
+        type: string
+        default: ""
+      service_account_id:
+        type: string
+        default: ""
+      workspace_id:
+        type: string
+        default: ""
+    secrets:
+      ANTHROPIC_API_KEY:
+        description: Only used when no federation rule is given.
+        required: false
+
+permissions: {}
+
+env:
+  NIGHTSHIFT_REPO: mitthoma/nightshift
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+jobs:
+  pick:
+    name: Pick an issue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      number: ${{ steps.pick.outputs.number }}
+      title: ${{ steps.pick.outputs.title }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+      - name: Fetch the runner
+        env:
+          REF: ${{ inputs.nightshift_ref }}
+        run: git clone --quiet --depth 1 --branch "$REF" "https://github.com/$NIGHTSHIFT_REPO" "$RUNNER_TEMP/nightshift"
+      - name: Pick
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          ISSUE: ${{ inputs.issue }}
+          MONTHLY_CAP_USD: ${{ inputs.monthly_cap_usd }}
+          LOG_URL: https://raw.githubusercontent.com/${{ env.NIGHTSHIFT_REPO }}/main/log/runs.json
+        run: node "$RUNNER_TEMP/nightshift/runner/pick.ts"
+      - uses: actions/upload-artifact@v4
+        if: steps.pick.outputs.number != ''
+        with:
+          name: task
+          path: task.json
+          retention-days: 7
+
+  agent:
+    name: Agent
+    needs: pick
+    if: needs.pick.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # Lets the job ask GitHub for a signed statement of what it is. Anthropic
+      # trades that for a token that lasts minutes. It grants nothing on GitHub.
+      id-token: write
+    outputs:
+      base: ${{ steps.base.outputs.sha }}
+      started: ${{ steps.base.outputs.started }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Note where we started
+        id: base
+        run: |
+          echo "RUN_DIR=$RUNNER_TEMP/run" >> "$GITHUB_ENV"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "started=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - name: Refuse a repo that carries its own agent hooks
+        # Outside bare mode, Claude Code runs hooks and MCP servers that a repo
+        # configures. Those would run with this job's access, so a repo that
+        # has them does not get an agent until a person has looked.
+        run: |
+          for f in .claude/settings.json .claude/settings.local.json .mcp.json; do
+            if [ -e "$f" ]; then
+              echo "::error::$f exists in this repo. nightshift will not start an agent here."
+              exit 1
+            fi
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+      - name: Fetch the runner
+        env:
+          REF: ${{ inputs.nightshift_ref }}
+        run: git clone --quiet --depth 1 --branch "$REF" "https://github.com/$NIGHTSHIFT_REPO" "$RUNNER_TEMP/nightshift"
+      - uses: actions/download-artifact@v4
+        with:
+          name: task
+          path: ${{ env.RUN_DIR }}
+      - name: Install the target's dependencies
+        env:
+          INSTALL: ${{ inputs.install }}
+        run: bash -c "$INSTALL"
+      - name: Install Claude Code
+        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code
+      - name: Write the prompt
+        env:
+          TASK_FILE: ${{ env.RUN_DIR }}/task.json
+          PROMPT_FILE: ${{ env.RUN_DIR }}/prompt.md
+          CHECKS: ${{ inputs.checks }}
+        run: node "$RUNNER_TEMP/nightshift/runner/prompt.ts"
+
+      - name: Run the agent
+        id: agent
+        env:
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ inputs.federation_rule_id }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ inputs.organization_id }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ inputs.service_account_id }}
+          ANTHROPIC_WORKSPACE_ID: ${{ inputs.workspace_id }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ALLOWED_TOOLS: ${{ inputs.allowed_tools }}
+          MAX_TURNS: ${{ inputs.max_turns }}
+          MAX_BUDGET_USD: ${{ inputs.max_budget_usd }}
+          MODEL: ${{ inputs.model }}
+          RULES_FILE: ${{ inputs.rules_file }}
+        run: |
+          args=(-p "$(cat "$RUN_DIR/prompt.md")" --output-format json --permission-mode dontAsk
+                --allowedTools "$ALLOWED_TOOLS" --max-turns "$MAX_TURNS" --max-budget-usd "$MAX_BUDGET_USD")
+          [ -n "$MODEL" ] && args+=(--model "$MODEL")
+          [ -n "$RULES_FILE" ] && [ -f "$RULES_FILE" ] && args+=(--append-system-prompt-file "$RULES_FILE")
+
+          refresher=""
+          if [ -n "$ANTHROPIC_FEDERATION_RULE_ID" ]; then
+            # Federation: no stored key. GitHub signs a short statement of who
+            # this job is, and Claude Code trades it for a token that lasts
+            # minutes. The statement expires quickly and works once, so a fresh
+            # one is kept on disk for as long as the agent runs.
+            unset ANTHROPIC_API_KEY
+            export ANTHROPIC_IDENTITY_TOKEN_FILE="$RUNNER_TEMP/identity-token"
+            fetch_identity() {
+              curl -sS --fail -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+                | jq -er .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE.next" \
+                && mv "$ANTHROPIC_IDENTITY_TOKEN_FILE.next" "$ANTHROPIC_IDENTITY_TOKEN_FILE"
+            }
+            fetch_identity
+            ( while sleep 120; do fetch_identity || true; done ) &
+            refresher=$!
+          elif [ -n "$ANTHROPIC_API_KEY" ]; then
+            # A stored key. Bare mode skips anything the repo could configure.
+            unset ANTHROPIC_FEDERATION_RULE_ID ANTHROPIC_ORGANIZATION_ID ANTHROPIC_SERVICE_ACCOUNT_ID ANTHROPIC_WORKSPACE_ID
+            args=(--bare "${args[@]}")
+          else
+            echo "::error::No credential. Pass a federation rule, or set the ANTHROPIC_API_KEY secret."
+            exit 1
+          fi
+
+          # The agent's own commands do not get the means to ask GitHub for
+          # another identity statement.
+          set +e
+          env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
+            claude "${args[@]}" > "$RUN_DIR/agent.json"
+          code=$?
+          set -e
+          [ -n "$refresher" ] && kill "$refresher" 2>/dev/null || true
+          rm -f "$RUNNER_TEMP/identity-token" "$RUNNER_TEMP/identity-token.next"
+          echo "exit=$code" >> "$GITHUB_OUTPUT"
+          echo "The agent exited with code $code."
+          jq '{is_error, subtype, num_turns, total_cost_usd, denied: (.permission_denials | length?)}' "$RUN_DIR/agent.json" 2>/dev/null || head -c 600 "$RUN_DIR/agent.json"
+
+      # Everything below runs with no Anthropic credential in reach.
+      - name: Run the checks
+        if: always() && steps.agent.outputs.exit != ''
+        env:
+          CHECKS: ${{ inputs.checks }}
+          CHECKS_FILE: ${{ env.RUN_DIR }}/checks.json
+        run: node "$RUNNER_TEMP/nightshift/runner/checks.ts"
+      - name: Stage the change
+        if: always() && steps.agent.outputs.exit != ''
+        env:
+          BASE: ${{ steps.base.outputs.sha }}
+        run: |
+          git reset --quiet --soft "$BASE"   # fold in any commit the agent made anyway
+          git add -A
+          git diff --cached --binary > "$RUN_DIR/change.patch"
+          git diff --cached --name-only > "$RUN_DIR/changed.txt"
+          echo "Files changed: $(wc -l < "$RUN_DIR/changed.txt")"
+      - name: Measure the change
+        if: always() && steps.agent.outputs.exit != ''
+        env:
+          LEDGER_FILE: ${{ env.RUN_DIR }}/ledger.json
+        run: node "$RUNNER_TEMP/nightshift/runner/ledger.ts"
+      - name: Write the run record
+        if: always() && steps.agent.outputs.exit != ''
+        env:
+          TASK_FILE: ${{ env.RUN_DIR }}/task.json
+          AGENT_FILE: ${{ env.RUN_DIR }}/agent.json
+          AGENT_EXIT: ${{ steps.agent.outputs.exit }}
+          CHANGED_FILE: ${{ env.RUN_DIR }}/changed.txt
+          CHECKS_FILE: ${{ env.RUN_DIR }}/checks.json
+          LEDGER_FILE: ${{ env.RUN_DIR }}/ledger.json
+          RECORD_FILE: ${{ env.RUN_DIR }}/run.json
+          REPORT_FILE: ${{ env.RUN_DIR }}/report.md
+          PROTECTED_PATHS: ${{ inputs.protected_paths }}
+          TRIGGER: ${{ github.event_name }}
+          STARTED_AT: ${{ steps.base.outputs.started }}
+          MODEL: ${{ inputs.model }}
+        run: node "$RUNNER_TEMP/nightshift/runner/record.ts"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: run
+          path: |
+            ${{ env.RUN_DIR }}/run.json
+            ${{ env.RUN_DIR }}/report.md
+            ${{ env.RUN_DIR }}/change.patch
+            ${{ env.RUN_DIR }}/checks.json
+            ${{ env.RUN_DIR }}/ledger.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+  publish:
+    name: Publish
+    needs: [pick, agent]
+    # Runs even when the agent job failed, so a failure is recorded, not lost.
+    if: always() && needs.pick.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.agent.outputs.base || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node_version }}
+      - name: Fetch the runner
+        env:
+          REF: ${{ inputs.nightshift_ref }}
+        run: git clone --quiet --depth 1 --branch "$REF" "https://github.com/$NIGHTSHIFT_REPO" "$RUNNER_TEMP/nightshift"
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: run
+          path: ${{ runner.temp }}/run
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_DIR: ${{ runner.temp }}/run
+          RUN_NUMBER: ${{ github.run_number }}
+          ISSUE_NUMBER: ${{ needs.pick.outputs.number }}
+          ISSUE_TITLE: ${{ needs.pick.outputs.title }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+          PROTECTED_PATHS: ${{ inputs.protected_paths }}
+          CI_WORKFLOW: ${{ inputs.ci_workflow }}
+          TRIGGER: ${{ github.event_name }}
+          STARTED_AT: ${{ needs.agent.outputs.started }}
+        run: |
+          mkdir -p "$RUN_DIR"
+          node "$RUNNER_TEMP/nightshift/runner/publish.ts"

@@ -1,1 +1,101 @@
 # nightshift
+
+Coding agents work a backlog. I review what they did and publish the numbers, including the bad ones.
+
+## Scoreboard
+
+<!-- scoreboard:start -->
+| Runs | Merged as-is | Merged after fixes | Rejected | No pull request | Waiting for review | Total cost |
+|---|---|---|---|---|---|---|
+| 0 | 0 | 0 | 0 | 0 | 0 | $0.00 |
+
+No run has been decided yet.
+
+| Date | Where | Task | Result | Lines | Cost | Started |
+|---|---|---|---|---|---|---|
+| | | No runs yet | | | | |
+<!-- scoreboard:end -->
+
+The table is rebuilt by a scheduled job from what the target repos show in public. The raw records are in [`log/runs.json`](log/runs.json).
+
+"Merged as-is" is the number I care about. It means I read the change and had nothing to fix. "Merged after fixes" means it was useful and I still had to step in.
+
+## Why
+
+Most agent demos run for ninety seconds with someone watching. I want to know what happens when nobody is watching, over months, on code that is public and has to stay correct.
+
+My working assumption is that things go wrong. This repo is the record of how, and of what it cost.
+
+## How a run works
+
+A run is one agent, one issue, one pull request. It is three jobs, and each one gets only what it needs.
+
+| Job | What it does | Can read the repo | Can reach the model | Can write to GitHub |
+|---|---|---|---|---|
+| **pick** | Chooses an issue, or decides nothing may run | yes | no | no |
+| **agent** | Runs the agent, then the checks, then measures the change | yes | yes | **no** |
+| **publish** | Applies the change, opens the pull request, records the run | yes | **no** | yes |
+
+The job that runs the agent cannot push. The job that can push never runs anything the agent wrote. It applies a patch, checks which paths the patch touches, and opens a pull request. A person merges, or doesn't.
+
+## Who can give an agent instructions
+
+An agent's instructions are the text of an issue. So the whole question is who can write an issue it will obey.
+
+- The issue must be **written by the repository owner**. A label on someone else's issue is not enough, because an author can edit their issue after it has been labeled.
+- The issue must carry the `nightshift` label. Only people with write access can add it.
+- The label is removed after one attempt. A person has to put it back for an agent to try again, so a task that keeps failing cannot loop.
+- Comments, pull request text and anything else on the page are never read.
+
+## What an agent can and cannot do
+
+| | |
+|---|---|
+| Read and edit files in the repo | yes |
+| Run the repo's own checks | yes, and only those commands |
+| Run any other command | no |
+| Install a package | no |
+| Fetch a web page | no |
+| Commit, push or merge | no |
+| Touch `.github/`, its own rules file, or paths the repo protects | The change is thrown away |
+| Spend past the per-run budget | The run stops |
+| Run once the month's cap is reached | Nothing starts |
+
+Two of those are things the agent is told. The rest do not depend on it listening: refused tool calls are refused by the sandbox, protected paths are checked by the publish job against the patch itself, and the caps are enforced before and during the run.
+
+## No stored API key
+
+The agent job proves who it is with a short signed statement from GitHub, and Anthropic trades that for a token that lasts minutes. The rule on Anthropic's side only accepts statements from the target repo's `main` branch. There is no long-lived key in the repo's secrets to leak.
+
+## The debt ledger
+
+Every run is measured the same way, and the numbers go on the pull request and into the log:
+
+- lines added and removed, and how many of the added lines are tests
+- new dependencies
+- repeated code blocks, before and after
+- type and lint escape hatches added (`as any`, `@ts-ignore`, `eslint-disable`)
+- TODOs added
+- size of the largest file touched
+
+None of these says a change is good or bad. They are there so the trend is visible after a few dozen runs, which is when "it works" and "it is still clean" start to come apart.
+
+## What this does not protect against
+
+Read [`docs/security.md`](docs/security.md). Short version: the checks run code the agent wrote, in the same job the agent ran in, so an agent that set out to lie about its own test results could. That is why the publish job starts the target's CI again on the new branch, and why a person reads every change.
+
+## Use it on a repo
+
+The target repo needs three things:
+
+1. A rules file for agents (`AGENTS.md`).
+2. A workflow that calls this one. See [`pq-tracker`'s](https://github.com/mitthoma/pq-tracker/blob/main/.github/workflows/nightshift.yml).
+3. Issues written by the owner, labeled `nightshift`.
+
+Then add the repo to [`targets.json`](targets.json) so its runs are logged here.
+
+## Status
+
+Day one. The runner is tested; the first real run has not happened yet. This section gets rewritten when it has.
+
+Mitchell Thomas
