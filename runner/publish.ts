@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { env, github, readJson, writeJson } from './lib.ts';
+import { COMMIT_EMAIL, COMMIT_NAME, env, github, readJson, writeJson } from './lib.ts';
 import { blocked } from './guard.ts';
 import { LABEL } from './pick.ts';
 import { issueComment, pullRequestBody } from './render.ts';
@@ -63,7 +63,7 @@ async function main() {
       git('checkout', '-b', branch);
       git('apply', '--index', patchFile);
       git(
-        '-c', 'user.name=nightshift', '-c', 'user.email=nightshift@users.noreply.github.com',
+        '-c', `user.name=${COMMIT_NAME}`, '-c', `user.email=${COMMIT_EMAIL}`,
         'commit', '--quiet', '-m',
         `${record.issue.title} (#${number})\n\nWritten by a coding agent run by nightshift. Not yet reviewed by a person.\nRun: ${record.runUrl}`,
       );
