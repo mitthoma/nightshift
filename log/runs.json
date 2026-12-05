@@ -56,6 +56,66 @@
     "outcome": "pr_opened",
     "blockedPaths": [],
     "pullRequest": 5,
+    "status": "merged_as_is",
+    "humanCommits": 0
+  },
+  {
+    "schema": 1,
+    "repo": "mitthoma/pq-tracker",
+    "issue": {
+      "number": 6,
+      "title": "Record when a site switches, so changes over time are kept"
+    },
+    "trigger": "manual",
+    "startedAt": "2026-12-05T20:22:37Z",
+    "finishedAt": "2026-12-05T20:25:13.496Z",
+    "runUrl": "https://github.com/mitthoma/pq-tracker/actions/runs/47565018719",
+    "agent": {
+      "tool": "claude-code",
+      "version": "2.1.337 (Claude Code)",
+      "model": "claude-opus-5-5",
+      "turns": 22,
+      "costUsd": 0.4138,
+      "failed": false,
+      "deniedToolCalls": 1
+    },
+    "checks": [
+      {
+        "name": "npm run lint",
+        "ok": true,
+        "seconds": 2
+      },
+      {
+        "name": "npm test",
+        "ok": true,
+        "seconds": 2
+      },
+      {
+        "name": "npm run build",
+        "ok": true,
+        "seconds": 15
+      },
+      {
+        "name": "npm run typecheck",
+        "ok": true,
+        "seconds": 1
+      }
+    ],
+    "ledger": {
+      "filesChanged": 6,
+      "linesAdded": 214,
+      "linesRemoved": 6,
+      "testLinesAdded": 116,
+      "dependenciesAdded": [],
+      "duplicateBlocksBefore": 0,
+      "duplicateBlocksAfter": 0,
+      "escapeHatchesAdded": 0,
+      "todosAdded": 0,
+      "largestFileLines": 146
+    },
+    "outcome": "pr_opened",
+    "blockedPaths": [],
+    "pullRequest": 7,
     "status": "open",
     "humanCommits": 0
   }
