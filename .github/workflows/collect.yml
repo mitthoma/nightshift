@@ -1,0 +1,42 @@
+name: Collect
+
+# Rebuilds log/runs.json and the scoreboard from what the target repos show in
+# public. Reads other repos, writes only this one.
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: collect
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node runner/collect.ts
+      - name: Commit the log
+        run: |
+          git config user.name "nightshift"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add log/runs.json README.md
+          if git diff --cached --quiet; then
+            echo "Nothing new."
+            exit 0
+          fi
+          git commit -m "Log: $(date -u +%Y-%m-%d)"
+          git push

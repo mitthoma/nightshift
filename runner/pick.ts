@@ -1,0 +1,103 @@
+// Decides which issue, if any, an agent may work on.
+//
+// The rule is deliberately narrow. An agent's instructions are the text of an
+// issue, so the question "who can write an issue the agent will obey" is the
+// whole security model. The answer here: only the repository owner.
+
+import { env, github, githubAll, setOutput, writeJson } from './lib.ts';
+
+export interface Issue {
+  number: number;
+  title: string;
+  body: string | null;
+  state: string;
+  user: { login: string } | null;
+  labels: Array<{ name: string } | string>;
+  pull_request?: unknown;
+}
+
+export const LABEL = 'nightshift';
+
+/** Why an issue may not be worked on, or null if it may. */
+export function refusal(issue: Issue, owner: string): string | null {
+  if (issue.pull_request) return 'it is a pull request, not an issue';
+  if (issue.state !== 'open') return 'it is closed';
+  const labels = issue.labels.map((l) => (typeof l === 'string' ? l : l.name));
+  if (!labels.includes(LABEL)) return `it does not have the "${LABEL}" label`;
+  // Anyone can open an issue on a public repo, and an author can edit their
+  // own issue after it has been labeled. So a label on a stranger's issue is
+  // not enough: the text itself has to be the owner's.
+  if (!issue.user || issue.user.login.toLowerCase() !== owner.toLowerCase()) {
+    return `it was written by ${issue.user?.login ?? 'an unknown account'}, not by the repository owner`;
+  }
+  if (!issue.body || issue.body.trim().length < 20) return 'it has no description to work from';
+  return null;
+}
+
+/** Dollars spent by logged runs in the same calendar month (UTC) as `now`. */
+export function spentThisMonth(runs: Array<{ startedAt: string; agent: { costUsd: number | null } }>, now: Date): number {
+  const month = now.toISOString().slice(0, 7);
+  return runs.filter((r) => r.startedAt.startsWith(month)).reduce((sum, r) => sum + (r.agent.costUsd ?? 0), 0);
+}
+
+async function main() {
+  const repo = env('REPO');
+  const owner = env('OWNER');
+  const wanted = (process.env.ISSUE ?? '').trim();
+  const cap = Number(process.env.MONTHLY_CAP_USD ?? '0');
+
+  // The spend cap. The log is public, so this needs no credentials.
+  if (cap > 0 && process.env.LOG_URL) {
+    try {
+      const response = await fetch(process.env.LOG_URL);
+      const runs = response.ok ? await response.json() : [];
+      const spent = spentThisMonth(runs, new Date());
+      console.log(`Spent this month: $${spent.toFixed(2)} of a $${cap.toFixed(2)} cap.`);
+      if (spent >= cap) {
+        console.log('The monthly cap is reached. Nothing will run.');
+        setOutput({ number: '', title: '' });
+        return;
+      }
+    } catch (err) {
+      // Not being able to read the log must not quietly lift the cap.
+      throw new Error(`Could not read the run log to check the spend cap: ${String(err)}`);
+    }
+  }
+
+  let chosen: Issue | null = null;
+
+  if (wanted) {
+    const issue = await github<Issue>(`/repos/${repo}/issues/${Number(wanted)}`);
+    const why = refusal(issue, owner);
+    if (why) throw new Error(`Issue #${wanted} cannot be worked on: ${why}.`);
+    chosen = issue;
+  } else {
+    const open = await githubAll<Issue>(`/repos/${repo}/issues?state=open&labels=${LABEL}&sort=created&direction=asc`);
+    for (const issue of open) {
+      const why = refusal(issue, owner);
+      if (why) {
+        console.log(`Skipping #${issue.number}: ${why}.`);
+        continue;
+      }
+      chosen = issue;
+      break;
+    }
+  }
+
+  if (!chosen) {
+    console.log('No issue is waiting.');
+    setOutput({ number: '', title: '' });
+    return;
+  }
+
+  console.log(`Picked #${chosen.number}: ${chosen.title}`);
+  writeJson('task.json', { repo, number: chosen.number, title: chosen.title, body: chosen.body });
+  setOutput({ number: chosen.number, title: chosen.title });
+}
+
+if (import.meta.main) {
+  main().catch((err) => {
+    console.error(err.message ?? err);
+    process.exit(1);
+  });
+}
