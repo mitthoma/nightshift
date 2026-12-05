@@ -194,3 +194,11 @@ test('the scoreboard is swapped in between its markers and nowhere else', () => 
   assert.equal(replaceScoreboard(readme, 'NEW'), 'intro\n<!-- scoreboard:start -->\nNEW\n<!-- scoreboard:end -->\noutro');
   assert.throws(() => replaceScoreboard('no markers', 'NEW'));
 });
+
+test('agent commits are signed with the Actions bot address, never one that names a GitHub account', async () => {
+  const { COMMIT_EMAIL, COMMIT_NAME } = await import('./lib.ts');
+  assert.equal(COMMIT_NAME, 'nightshift');
+  // "<id>+<login>@users.noreply.github.com" belongs to that one account.
+  // "<word>@users.noreply.github.com" belongs to whoever has that username.
+  assert.match(COMMIT_EMAIL, /^\d+\+github-actions\[bot\]@users\.noreply\.github\.com$/);
+});

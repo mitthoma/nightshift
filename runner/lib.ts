@@ -56,5 +56,15 @@ export function setOutput(values: Record<string, string | number>): void {
 }
 
 /** The marker that wraps a run record inside an issue comment. */
+/**
+ * Who an agent's commits are signed as. The name is ours. The address is the
+ * GitHub Actions bot's own, because that is what made the commit.
+ *
+ * Never use `<word>@users.noreply.github.com` here. GitHub reads that as the
+ * account with that username, and credits whoever owns it with the commit.
+ */
+export const COMMIT_NAME = 'nightshift';
+export const COMMIT_EMAIL = '41898282+github-actions[bot]@users.noreply.github.com';
+
 export const RECORD_OPEN = '<!-- nightshift:run';
 export const RECORD_CLOSE = 'nightshift:run -->';
