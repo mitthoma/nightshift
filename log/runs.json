@@ -238,5 +238,65 @@
     "pullRequest": 14,
     "status": "merged_as_is",
     "humanCommits": 0
+  },
+  {
+    "schema": 1,
+    "repo": "mitthoma/pq-tracker",
+    "issue": {
+      "number": 19,
+      "title": "Record why each site said no in the daily history"
+    },
+    "trigger": "schedule",
+    "startedAt": "2026-12-06T16:21:48Z",
+    "finishedAt": "2026-12-06T16:23:57.142Z",
+    "runUrl": "https://github.com/mitthoma/pq-tracker/actions/runs/47672535432",
+    "agent": {
+      "tool": "claude-code",
+      "version": "2.1.337 (Claude Code)",
+      "model": "claude-opus-5-5",
+      "turns": 19,
+      "costUsd": 0.3447,
+      "failed": false,
+      "deniedToolCalls": 1
+    },
+    "checks": [
+      {
+        "name": "npm run lint",
+        "ok": true,
+        "seconds": 1
+      },
+      {
+        "name": "npm test",
+        "ok": true,
+        "seconds": 2
+      },
+      {
+        "name": "npm run build",
+        "ok": true,
+        "seconds": 17
+      },
+      {
+        "name": "npm run typecheck",
+        "ok": true,
+        "seconds": 1
+      }
+    ],
+    "ledger": {
+      "filesChanged": 6,
+      "linesAdded": 115,
+      "linesRemoved": 13,
+      "testLinesAdded": 65,
+      "dependenciesAdded": [],
+      "duplicateBlocksBefore": 0,
+      "duplicateBlocksAfter": 0,
+      "escapeHatchesAdded": 0,
+      "todosAdded": 0,
+      "largestFileLines": 149
+    },
+    "outcome": "pr_opened",
+    "blockedPaths": [],
+    "pullRequest": 21,
+    "status": "merged_as_is",
+    "humanCommits": 0
   }
 ]
