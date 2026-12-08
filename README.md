@@ -7,12 +7,13 @@ Coding agents work a backlog. I review what they did and publish the numbers, in
 <!-- scoreboard:start -->
 | Runs | Merged as-is | Merged after fixes | Rejected | No pull request | Waiting for review | Total cost |
 |---|---|---|---|---|---|---|
-| 5 | 4 | 1 | 0 | 0 | 0 | $1.87 |
+| 6 | 4 | 1 | 0 | 0 | 1 | $2.35 |
 
 Merged as-is: 4 of 5 decided runs.
 
 | Date | Where | Task | Result | Lines | Cost | Started |
 |---|---|---|---|---|---|---|
+| 2026-12-07 | pq-tracker [#22](https://github.com/mitthoma/pq-tracker/pull/22) | Add a tool that gathers evidence an address belongs to its organization | waiting for review | +333 / -0 | $0.48 | schedule |
 | 2026-12-06 | pq-tracker [#21](https://github.com/mitthoma/pq-tracker/pull/21) | Record why each site said no in the daily history | merged as-is | +115 / -13 | $0.34 | schedule |
 | 2026-12-05 | pq-tracker [#14](https://github.com/mitthoma/pq-tracker/pull/14) | Add an endpoint that checks one hostname a visitor supplies | merged as-is | +329 / -0 | $0.43 | manual |
 | 2026-12-05 | pq-tracker [#12](https://github.com/mitthoma/pq-tracker/pull/12) | Refuse private and reserved addresses before the scanner connects | merged after fixes | +234 / -0 | $0.30 | manual |
