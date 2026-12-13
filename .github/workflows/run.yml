@@ -40,6 +40,10 @@ on:
       node_version:
         type: string
         default: "24"
+      agent_runner:
+        description: Machine the agent job runs on. The default is GitHub-hosted. docs/aws.md covers running it in your own AWS account.
+        type: string
+        default: ubuntu-latest
       install:
         description: Command that installs the target's dependencies.
         type: string
@@ -134,7 +138,7 @@ jobs:
     name: Agent
     needs: pick
     if: needs.pick.outputs.number != ''
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.agent_runner }}
     timeout-minutes: 60
     permissions:
       contents: read

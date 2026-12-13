@@ -104,6 +104,6 @@ Then add the repo to [`targets.json`](targets.json) so its runs are logged here.
 
 The first runs have happened, all on [pq-tracker](https://github.com/mitthoma/pq-tracker) so far. The scoreboard at the top is the record. It is rebuilt from what the target repo shows in public, not written by hand, so a rejected run shows up there the same as a merged one.
 
-The nightly schedule is on. It only picks up issues the maintainer wrote and labeled. Still on GitHub's hosted runners; the move to AWS comes next.
+The nightly schedule is on. It only picks up issues the maintainer wrote and labeled. Still on GitHub's hosted runners. The AWS side is written and tested but not deployed: a schedule that starts runs on time, and machines in my own account for the agent job. [`docs/aws.md`](docs/aws.md) has the plan, the steps, and what it does not fix.
 
 Mitchell Thomas
