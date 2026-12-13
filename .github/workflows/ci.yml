@@ -18,3 +18,20 @@ jobs:
         with:
           node-version: 24
       - run: npm test
+
+  infra:
+    name: AWS templates
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      # Builds both CloudFormation templates. Needs no AWS account.
+      - run: npm run synth

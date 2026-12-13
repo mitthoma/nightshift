@@ -1,0 +1,21 @@
+{
+  "timeZone": "America/Chicago",
+  "schedules": [
+    {
+      "name": "pq-tracker-nightshift",
+      "what": "One nightshift run on the tracker, a little after 1am in Nashville.",
+      "repo": "mitthoma/pq-tracker",
+      "workflow": "nightshift.yml",
+      "hour": "1",
+      "minute": "17"
+    },
+    {
+      "name": "pq-tracker-scan",
+      "what": "The tracker's daily scan, 3:23am in Nashville.",
+      "repo": "mitthoma/pq-tracker",
+      "workflow": "scan.yml",
+      "hour": "3",
+      "minute": "23"
+    }
+  ]
+}
