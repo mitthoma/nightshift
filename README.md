@@ -7,12 +7,13 @@ Coding agents work a backlog. I review what they did and publish the numbers, in
 <!-- scoreboard:start -->
 | Runs | Merged as-is | Merged after fixes | Rejected | No pull request | Waiting for review | Total cost |
 |---|---|---|---|---|---|---|
-| 7 | 5 | 1 | 0 | 1 | 0 | $2.69 |
+| 8 | 6 | 1 | 0 | 1 | 0 | $2.99 |
 
-Merged as-is: 5 of 7 decided runs.
+Merged as-is: 6 of 8 decided runs.
 
 | Date | Where | Task | Result | Lines | Cost | Started |
 |---|---|---|---|---|---|---|
+| 2026-12-13 | pq-tracker [#27](https://github.com/mitthoma/pq-tracker/pull/27) | Stop one shared word from passing the wrong organization in verify | merged as-is | +83 / -8 | $0.31 | schedule |
 | 2026-12-12 | pq-tracker [#23](https://github.com/mitthoma/pq-tracker/issues/23) | Stop one shared word from passing the wrong organization in verify | no pull request | +0 / -0 | $0.34 | manual |
 | 2026-12-07 | pq-tracker [#22](https://github.com/mitthoma/pq-tracker/pull/22) | Add a tool that gathers evidence an address belongs to its organization | merged as-is | +333 / -0 | $0.48 | schedule |
 | 2026-12-06 | pq-tracker [#21](https://github.com/mitthoma/pq-tracker/pull/21) | Record why each site said no in the daily history | merged as-is | +115 / -13 | $0.34 | schedule |
