@@ -1,3 +1,6 @@
 {
-  "targets": ["mitthoma/pq-tracker"]
+  "targets": [
+    "mitthoma/pq-tracker",
+    "mitthoma/grounded"
+  ]
 }
