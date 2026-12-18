@@ -11,6 +11,8 @@ Coding agents work a backlog. I review what they did and publish the numbers, in
 
 Merged as-is: 6 of 8 decided runs.
 
+Cost per merged change: $0.43. That is the $2.99 spent on 8 decided runs, divided by the 7 that were merged.
+
 | Date | Where | Task | Result | Lines | Cost | Started |
 |---|---|---|---|---|---|---|
 | 2026-12-13 | pq-tracker [#27](https://github.com/mitthoma/pq-tracker/pull/27) | Stop one shared word from passing the wrong organization in verify | merged as-is | +83 / -8 | $0.31 | schedule |
@@ -26,6 +28,8 @@ Merged as-is: 6 of 8 decided runs.
 The table is rebuilt by a scheduled job from what the target repos show in public. The raw records are in [`log/runs.json`](log/runs.json).
 
 "Merged as-is" is the number I care about. It means I read the change and had nothing to fix. "Merged after fixes" means it was useful and I still had to step in.
+
+"Cost per merged change" is everything spent on runs that have been decided, divided by the pull requests that were merged. A run that opened nothing still cost money, so it is charged to the ones that landed. A pull request still waiting for me is left out until I decide.
 
 ## Why
 

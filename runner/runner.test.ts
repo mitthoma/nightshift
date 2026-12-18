@@ -5,7 +5,7 @@ import { buildPrompt, parseChecks } from './prompt.ts';
 import { addedLines, countEscapeHatches, countTodos, dependenciesAdded, duplicateBlocks, parseNumstat } from './ledger.ts';
 import { blocked } from './guard.ts';
 import { decideOutcome } from './record.ts';
-import { issueComment, pullRequestBody, recordFromComment, scoreboard } from './render.ts';
+import { issueComment, mergedCost, pullRequestBody, recordFromComment, scoreboard } from './render.ts';
 import { classify, recordsFrom, replaceScoreboard } from './collect.ts';
 import { fallbackRecord } from './publish.ts';
 import type { LoggedRun, RunRecord } from './types.ts';
@@ -187,6 +187,29 @@ test('the scoreboard counts each result and totals the cost', () => {
   assert.match(table, /\| 4 \| 1 \| 1 \| 1 \| 0 \| 1 \| \$4\.00 \|/);
   assert.match(table, /Merged as-is: 1 of 3 decided runs\./);
   assert.match(scoreboard([]), /No run has been decided yet\./);
+});
+
+test('cost per merged change charges every decided run to the ones that landed', () => {
+  const logged = (status: LoggedRun['status'], cost: number | null): LoggedRun => ({ ...record({ agent: { ...record().agent, costUsd: cost } }), status, humanCommits: 0 });
+
+  // Two merged, one rejected, one that opened nothing. The one still waiting is left out until it is decided.
+  const runs = [logged('merged_as_is', 1), logged('merged_after_fixes', 2.5), logged('rejected', 0.75), logged('no_pull_request', 0.25), logged('open', 9)];
+  assert.deepEqual(mergedCost(runs), { decided: 4, merged: 2, spent: 4.5, perMerged: 2.25, unreported: 0 });
+  assert.match(scoreboard(runs), /Cost per merged change: \$2\.25\. That is the \$4\.50 spent on 4 decided runs, divided by the 2 that were merged\./);
+
+  // Money spent and nothing merged is said plainly, not divided by zero.
+  const none = [logged('rejected', 0.4), logged('no_pull_request', 0.1)];
+  assert.equal(mergedCost(none).perMerged, null);
+  assert.match(scoreboard(none), /Cost per merged change: none yet\. \$0\.50 spent on 2 decided runs and nothing merged\./);
+
+  // A run with no reported cost is counted as a run, and the gap is stated.
+  const gap = [logged('merged_as_is', 1), logged('merged_as_is', null)];
+  assert.deepEqual(mergedCost(gap), { decided: 2, merged: 2, spent: 1, perMerged: 0.5, unreported: 1 });
+  assert.match(scoreboard(gap), /1 of those runs did not report a cost and counts as \$0\./);
+
+  // Nothing decided: no line at all.
+  assert.doesNotMatch(scoreboard([logged('open', 1)]), /Cost per merged change/);
+  assert.doesNotMatch(scoreboard([]), /Cost per merged change/);
 });
 
 test('the scoreboard is swapped in between its markers and nowhere else', () => {
