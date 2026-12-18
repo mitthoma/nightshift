@@ -103,6 +103,37 @@ const STATUS_TEXT: Record<LoggedRun['status'], string> = {
   no_pull_request: 'no pull request',
 };
 
+export interface MergedCost {
+  /** Runs a person has decided on, or that opened nothing. A pull request still waiting is left out. */
+  decided: number;
+  merged: number;
+  /** Everything the decided runs cost, including the ones that came to nothing. */
+  spent: number;
+  /** Null until something has been merged. */
+  perMerged: number | null;
+  /** Decided runs whose cost the tool did not report. They count as nothing spent. */
+  unreported: number;
+}
+
+/**
+ * What a merged change has cost so far. A run that opened nothing, or whose
+ * pull request was closed, still cost money, so its cost is charged to the
+ * changes that did land.
+ */
+export function mergedCost(runs: LoggedRun[]): MergedCost {
+  const decided = runs.filter((r) => r.status !== 'open');
+  const merged = decided.filter((r) => r.status === 'merged_as_is' || r.status === 'merged_after_fixes').length;
+  const spent = decided.reduce((n, r) => n + (r.agent.costUsd ?? 0), 0);
+  return { decided: decided.length, merged, spent, perMerged: merged === 0 ? null : spent / merged, unreported: decided.filter((r) => r.agent.costUsd === null).length };
+}
+
+function mergedCostText(c: MergedCost): string {
+  if (c.decided === 0) return '';
+  const unreported = c.unreported ? ` ${c.unreported} of those runs did not report a cost and ${c.unreported === 1 ? 'counts' : 'count'} as $0.` : '';
+  if (c.perMerged === null) return `Cost per merged change: none yet. $${c.spent.toFixed(2)} spent on ${c.decided} decided ${c.decided === 1 ? 'run' : 'runs'} and nothing merged.${unreported}`;
+  return `Cost per merged change: $${c.perMerged.toFixed(2)}. That is the $${c.spent.toFixed(2)} spent on ${c.decided} decided ${c.decided === 1 ? 'run' : 'runs'}, divided by the ${c.merged} that ${c.merged === 1 ? 'was' : 'were'} merged.${unreported}`;
+}
+
 export function scoreboard(runs: LoggedRun[]): string {
   const count = (s: LoggedRun['status']) => runs.filter((r) => r.status === s).length;
   const cost = runs.reduce((n, r) => n + (r.agent.costUsd ?? 0), 0);
@@ -119,10 +150,12 @@ export function scoreboard(runs: LoggedRun[]): string {
     const net = r.ledger ? `+${r.ledger.linesAdded} / -${r.ledger.linesRemoved}` : '';
     return `| ${r.startedAt.slice(0, 10)} | ${r.repo.split('/')[1]} ${where} | ${r.issue.title.replace(/\|/g, '\\|')} | ${STATUS_TEXT[r.status]} | ${net} | ${money(r.agent.costUsd)} | ${r.trigger} |`;
   });
+  const perMerged = mergedCostText(mergedCost(runs));
   return [
     ...summary,
     '',
     rate,
+    ...(perMerged ? ['', perMerged] : []),
     '',
     '| Date | Where | Task | Result | Lines | Cost | Started |',
     '|---|---|---|---|---|---|---|',
