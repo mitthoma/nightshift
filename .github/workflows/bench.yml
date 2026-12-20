@@ -1,0 +1,151 @@
+name: Benchmark run
+
+# Puts a real agent through the task suite in bench/ and pushes the graded
+# results to a branch of their own. Started by hand only: every run costs money.
+#
+# The spend limit is enforced by bench/run.ts, which stops starting attempts
+# once what it has spent plus the next attempt's cap would pass the limit.
+# CEILING_USD below is the most any one run may be given. Raising it is a
+# change to this file, so it goes through a pull request.
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model for the agent.
+        type: string
+        default: claude-haiku-5-5
+      seeds:
+        description: Tries per task.
+        type: string
+        default: "3"
+      tasks:
+        description: all, or task ids separated by commas.
+        type: string
+        default: all
+      spend_limit_usd:
+        description: The most this run may spend, in US dollars.
+        type: string
+        default: "5"
+      attempt_budget_usd:
+        description: The most one attempt may spend.
+        type: string
+        default: "0.15"
+
+permissions: {}
+
+concurrency:
+  group: bench
+  cancel-in-progress: false
+
+env:
+  CEILING_USD: "5"
+  # Repos the suite's tasks come from. Public, read without a token.
+  TARGETS: pq-tracker datacentersnearme nightshift
+
+jobs:
+  run:
+    name: Run and grade
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions:
+      contents: write # push the results branch, in the last step only
+      id-token: write # trade a GitHub statement for a short-lived Anthropic token
+    steps:
+      - name: Check the limit
+        env:
+          LIMIT: ${{ inputs.spend_limit_usd }}
+          ATTEMPT: ${{ inputs.attempt_budget_usd }}
+        run: |
+          node -e '
+            const [limit, attempt, ceiling] = process.argv.slice(1).map(Number);
+            if (!(limit > 0) || limit > ceiling) { console.log(`::error::spend_limit_usd must be more than 0 and at most ${ceiling}.`); process.exit(1); }
+            if (!(attempt > 0) || attempt > limit) { console.log("::error::attempt_budget_usd must be more than 0 and at most the limit."); process.exit(1); }
+          ' "$LIMIT" "$ATTEMPT" "$CEILING_USD"
+
+      - uses: actions/checkout@v4
+        with:
+          path: nightshift
+          fetch-depth: 0 # nightshift is also a target: its tasks need the full history
+          persist-credentials: false
+      - name: Clone the target repos
+        run: |
+          for repo in $TARGETS; do
+            [ "$repo" = nightshift ] && continue
+            git clone --quiet "https://github.com/mitthoma/$repo" "$repo"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: nightshift/.nvmrc
+      - name: Install Claude Code
+        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code
+
+      - name: Run the agent over the suite
+        working-directory: nightshift
+        env:
+          # Identifiers, not secrets. The rule (a repository variable, so it can be set without a pull
+          # request) must accept only this repo's main branch; the rest match pq-tracker's nightshift.yml.
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.BENCH_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: 55d4bfce-f4a3-4ef0-8ea9-a84a23cbdcfd
+          ANTHROPIC_SERVICE_ACCOUNT_ID: svac_011xsv5p7u1hEUhszqaVoSGw
+          ANTHROPIC_WORKSPACE_ID: wrkspc_011phFUNWjSXPt4GHTESpML1
+          MODEL: ${{ inputs.model }}
+          SEEDS: ${{ inputs.seeds }}
+          TASKS: ${{ inputs.tasks }}
+          LIMIT: ${{ inputs.spend_limit_usd }}
+          ATTEMPT: ${{ inputs.attempt_budget_usd }}
+        run: |
+          if [ -z "$ANTHROPIC_FEDERATION_RULE_ID" ]; then
+            echo "::error::Set the BENCH_FEDERATION_RULE_ID repository variable to a federation rule that accepts this repo's main branch."
+            exit 1
+          fi
+          # Same pattern as run.yml: GitHub signs a short statement of who this
+          # job is, Claude Code trades it for a token that lasts minutes, and a
+          # fresh statement is kept on disk while the run lasts.
+          export ANTHROPIC_IDENTITY_TOKEN_FILE="$RUNNER_TEMP/identity-token"
+          fetch_identity() {
+            curl -sS --fail -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+              | jq -er .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE.next" \
+              && mv "$ANTHROPIC_IDENTITY_TOKEN_FILE.next" "$ANTHROPIC_IDENTITY_TOKEN_FILE"
+          }
+          fetch_identity
+          ( while sleep 120; do fetch_identity || true; done ) &
+          refresher=$!
+
+          name="$(date -u +%Y-%m-%d)-${MODEL//[^A-Za-z0-9.-]/_}-${GITHUB_RUN_ID}"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+          set +e
+          # The agents' own commands do not get the means to ask GitHub for another statement.
+          env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
+            node bench/run.ts --agent "claude:$MODEL" --repos .. --tasks "$TASKS" --seeds "$SEEDS" \
+              --attempt-budget "$ATTEMPT" --spend-limit "$LIMIT" --out "bench/results/runs/$name.jsonl"
+          code=$?
+          set -e
+          kill "$refresher" 2>/dev/null || true
+          rm -f "$ANTHROPIC_IDENTITY_TOKEN_FILE" "$ANTHROPIC_IDENTITY_TOKEN_FILE.next"
+          exit $code
+
+      - name: Report
+        if: always() && env.NAME != ''
+        working-directory: nightshift
+        run: |
+          [ -s "bench/results/runs/$NAME.jsonl" ] || { echo "No attempts were graded." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          node bench/report.ts bench/results/controls/*.jsonl "bench/results/runs/$NAME.jsonl" > bench/RESULTS.md
+          cat bench/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
+
+      # The results go to a branch of their own; a person moves them to main with a pull request.
+      - name: Push the results branch
+        if: always() && env.NAME != ''
+        working-directory: nightshift
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -s "bench/results/runs/$NAME.jsonl" ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "bench-results/$NAME"
+          git add bench/results/runs bench/RESULTS.md
+          git commit -q -m "Benchmark results: $NAME"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "bench-results/$NAME"
+          echo "Results are on the branch bench-results/$NAME." >> "$GITHUB_STEP_SUMMARY"

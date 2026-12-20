@@ -66,10 +66,27 @@ Files move between jobs as artifacts (`task`, `run`). The run record is the cont
 
 Changing any of these changes what the target repos' nightly runs are allowed to do. `run.yml`'s inputs and outputs are the interface the targets call; treat them as public.
 
+## The benchmark
+
+`bench/` is a separate tool in the same repo: a task suite built from the target repos' history, a grader, and a runner that puts an agent through the suite under a spend limit. It shares nothing with `runner/` at run time and, like it, uses Node built-ins only. [`bench/README.md`](../bench/README.md) has the design and its weak spots.
+
+```
+target repo history
+  mine.ts       commits and merged pull requests -> candidates/<repo>.json   (gh api, cached)
+  validate.ts   run tests on the fix x3, on the base with new tests x2,
+                on the base with its own tests x1 -> tasks/tasks.json
+  run.ts        snapshot of base (no history) -> agent -> git diff
+  grade.ts      base + patch, test files put back, tampering checked -> verdict
+  report.ts     controls first, then intervals -> RESULTS.md
+```
+
+The guards that matter: the workspace has no commits after the base, the grader restores every test file before it runs anything, a patch that changes what the grader reads scores zero, and a paid agent refuses to start without `--spend-limit`.
+
 ## How it is tested
 
 - **Unit (vitest):** `runner/<module>.test.ts` next to each module, plus `runner/runner.test.ts`, the original end-to-end-of-logic suite. Shared factories and a fake `fetch` live in `runner/test/helpers.ts`; `runner/test/setup.ts` clears the Actions variables before every test. Git work happens in throwaway repos in the temp folder. Coverage thresholds sit two points under what the suite reaches; the uncovered lines are the `import.meta.main` entry points.
 - **End to end (Playwright):** `e2e/` starts each script as its own `node` process with only the environment a workflow step would give it, against `e2e/support/fake-github.ts`, a real HTTP server on a local port. `pipeline.spec.ts` chains the scripts the way `run.yml` does. No browser is involved; Playwright is the runner and the fixtures.
+- **Benchmark (vitest and Playwright):** `bench/units.test.ts` covers the pure parts; `bench/pipeline.test.ts` builds a small git repo with real history (`bench/test/fixture.ts`), mines it, validates it, and grades all four controls against it with real `node --test` runs. `e2e/bench.spec.ts` does the same through the command-line scripts.
 - **Infra (vitest, separate package):** synthesizes both stacks and asserts on the templates, and tests the dispatch Lambda with a stubbed AWS SDK.
 
 Neither suite talks to GitHub or Anthropic.

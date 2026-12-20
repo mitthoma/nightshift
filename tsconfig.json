@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["runner", "e2e", "vitest.config.ts", "playwright.config.ts"]
+  "include": ["runner", "bench", "e2e", "vitest.config.ts", "playwright.config.ts"]
 }

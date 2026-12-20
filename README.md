@@ -111,6 +111,10 @@ The defaults assume `npm run lint`, `npm test`, `npm run build` and `npm run typ
 
 A night with nothing to do is not an error. The run's summary says why nothing ran: no labeled issue, a labeled issue the owner did not write, or the month's cap.
 
+## The benchmark
+
+[`bench/`](bench/) turns the target repos' own history into graded tasks: the commit before a real change, the request that led to it, and the tests that came with it as the grader. 30 tasks so far. Four free control agents check the grader before any paid agent's number is trusted, and a paid run won't start without a spend limit. [`bench/README.md`](bench/README.md) says how it works and where it's weak; [`bench/RESULTS.md`](bench/RESULTS.md) has the numbers.
+
 ## Development
 
 Node 24 (see `.nvmrc`). The runner scripts have no runtime dependencies: the workflows run them with plain `node`, which runs the TypeScript as is. Everything in `package.json` is for tests and type checks.
@@ -122,6 +126,7 @@ npm test                # unit tests (vitest)
 npm run test:watch      # unit tests, rerun on save
 npm run test:coverage   # unit tests with a coverage report in coverage/
 npm run test:e2e        # end-to-end tests (playwright)
+npm run bench:controls  # the benchmark's four free controls, against clones in ..
 
 cd infra
 npm ci

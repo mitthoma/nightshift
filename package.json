@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "bench:controls": "for a in oracle null overwrite tamper; do node bench/run.ts --agent $a --repos .. --out bench/results/controls/$a.jsonl || exit 1; done && node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

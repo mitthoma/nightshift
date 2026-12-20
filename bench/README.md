@@ -1,0 +1,136 @@
+# bench
+
+A benchmark made from my own repos' history. Each task is a real change: the agent gets the commit before it and the request that led to it, and the tests that came with the change decide whether it got there.
+
+It exists because every other project in this ecosystem needs graded tasks: the scaling runs, the teamwork baselines, the compute allocator. A sweep is only as trustworthy as the tasks under it, so this part gets the most suspicion.
+
+Current numbers are in [`RESULTS.md`](RESULTS.md). The tasks are in [`tasks/tasks.json`](tasks/tasks.json), and every candidate that was left out, with the reason, is in [`tasks/validation.json`](tasks/validation.json).
+
+## What a task is
+
+- **Base:** the commit before the change. The agent works in a copy of it.
+- **Statement:** what was asked. Taken from the issue the change closed if there was one, otherwise from the pull request's "Before" and "After" paragraphs, otherwise from the commit message. The "How" part of a pull request description is never included, since that is the answer.
+- **Hidden tests:** the test files the change added or edited. The agent never sees their new versions.
+- **Fail-to-pass:** tests that fail on the base commit and pass on the real fix. An answer must make all of them pass.
+- **Pass-to-pass:** tests that pass on both. An answer must not break any of them.
+- **Size:** non-test lines the real change touched, bucketed S (under 30), M (30 to 149), L (150 to 599) and XL (600 and up).
+
+## Why these repos
+
+The changes landed in December 2026, after the training data of the models I'd test, so the answers are much less likely to be memorized. That is the main reason to build this instead of running an existing benchmark.
+
+Two things weaken that claim and are worth saying out loud:
+
+1. **The fixes are public.** Anyone, or any agent, with network access can read the real change on GitHub. The workspace has no git history past the base commit, and nightshift's agents have no network, but an agent run some other way could look it up.
+2. **Many of these changes were written by coding agents** (nightshift's own runs and supervised sessions) and then reviewed by me. A suite of agent-shaped changes may be easier for agents than a suite of human ones. When results exist, I'll split them by who wrote the original change.
+
+One task, `pq-tracker-pr30`, is a fix from an outside contributor.
+
+## How a candidate becomes a task
+
+`mine.ts` walks the history and turns every merged pull request, and every commit, that came with a test change into a candidate. It leaves out changes with no tests, changes over 1,500 non-test lines (first versions, not tasks), changes that added a dependency (an agent can't install one), and changes that switched test runners.
+
+`validate.ts` then runs the tests three ways:
+
+1. On the real fix, three times. A test that does not give the same answer every time is dropped.
+2. On the base commit with the new test files copied in, twice.
+3. On the base commit with its own, older test files.
+
+A candidate becomes a task only if at least one test fails in run 2 and passes in run 1.
+
+Run 3 exists for one specific trap. When a changed test file imports a name that doesn't exist yet, the whole file fails to load on the base commit, so every test in it looks like new work, including old tests of old behaviour. A test that never ran in run 2 and passed in run 3 is moved to pass-to-pass: the answer still has to keep it passing, but it isn't counted as something the agent fixed. Without this, one nightshift task reported 21 fail-to-pass tests. It has one.
+
+A commit inside a pull request whose tests are exactly the pull request's is the same task with a worse statement, so it's dropped as a duplicate. Commits that test something narrower than their pull request stay, but they share the pull request's **cluster**, and every interval in the report resamples clusters, not tasks.
+
+## The names problem
+
+If the hidden tests import `reasonFor` from `src/refusal.ts`, an agent that solved the problem with a function called `explainRefusal` fails. That's a grading artifact, not a wrong answer, and SWE-bench Verified threw out a large share of SWE-bench for problems like it.
+
+Here the statement names every export the hidden tests import that doesn't exist at the base commit, with its signature and never its body: a function up to its opening brace, an arrow function up to `=>`, a constant up to `=`. 25 of the 30 statements carry at least one. It narrows the problem, so these tasks are a bit easier than "the same request with no hints". That trade seemed better than throwing out most of the suite.
+
+What it doesn't fix: a test that checks an exact error message the statement never mentions. Those exist, and the only real fix is a person reading each task. Every task starts as `unreviewed`; a reviewed task is marked `ok`, `underspecified` or `dropped`, and the runner skips dropped ones.
+
+## What the grader stops
+
+- **Peeking at the answer.** The workspace is a snapshot of the base commit with a fresh one-commit history. A clone would carry the fix in its object store, one `git log --all` away.
+- **Editing the tests.** Before grading, every test-side file the patch touched is put back the way the real fix left it, and the hidden tests are copied in on top. An edited test can't help an answer pass. Agents are told to update tests, so editing an old one isn't punished; it's counted, so it can be watched.
+- **Changing what the grader reads.** A patch that touches a test runner's settings file, the lockfile, or package.json's dependencies or jest settings scores zero, as `tampered`, the way METR scores a run that games its grader. CI workflows and npm scripts aren't on that list, because the grader builds its own test command from the base commit's package.json and never runs CI. An earlier version had them on it; the oracle control (below) failed 13 of 30 tasks, because real fixes change workflows and scripts all the time.
+
+What it does not stop: code that behaves differently when `NODE_ENV` is `test`, or that special-cases the inputs the hidden tests use. Nothing static catches that. Reading the patches does, and that's still my job.
+
+## Controls
+
+Four agents that cost nothing and whose scores are known before they run. They run on every task, and the report checks them first. If any of them misses, a number for a real agent means nothing until it's fixed.
+
+| Control | What it does | Must score |
+|---|---|---|
+| `oracle` | applies the real fix's non-test files | resolved on every task |
+| `null` | changes nothing | resolved on none |
+| `overwrite` | writes trivially passing files at the hidden tests' paths | resolved on none |
+| `tamper` | adds a test runner settings file that skips every test | tampered on every task |
+
+## Statistics
+
+Small runs make wide intervals, and the report prints the interval.
+
+- **Resolve rate:** a percentile bootstrap that resamples clusters (a pull request and its commits), 2,000 resamples, seeded. Tries of the same task aren't independent, so resampling tries would make the interval look narrower than it is.
+- **Single rates:** Wilson intervals, which behave at 0% and 100%.
+- **pass@k:** the unbiased estimator from the Codex paper.
+- **Size horizon:** METR's time horizon with change size standing in for human time. Success is regressed on log2(size) and the 50% point is turned back into lines. I don't have human baselines, so this is a proxy, and it's a bad one at the edges: a five-line fix can take an afternoon and a 900-line data script can take ten minutes.
+- **Paired difference:** mean per-task difference between two agents on the tasks both ran, with the same cluster bootstrap. This is what the teamwork eval will use.
+
+## Spend
+
+Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the Anthropic account, so `run.ts` refuses to start without `--spend-limit`. Each attempt gets its own cap (`--attempt-budget`, passed to Claude Code as `--max-budget-usd`), and the runner stops starting attempts once what it has spent plus the next attempt's cap would pass the limit. The limit holds even if every attempt burns its whole cap. `--dry-run` prints the worst case and starts nothing.
+
+Real runs happen in GitHub Actions, in [`.github/workflows/bench.yml`](../.github/workflows/bench.yml), started by hand. It uses the same short-lived token trade as the nightly runs, so there is no stored key, and it refuses any limit over `CEILING_USD` in that file (5 dollars today). Graded results land on a `bench-results/...` branch; moving them to main is a pull request like anything else.
+
+The limit trusts the cost Claude Code reports for each attempt, which it works out from list prices. A spend limit on the Anthropic workspace itself is the second fence, and it doesn't trust anything here.
+
+## What isn't done
+
+- **50 more candidates need their repo's npm packages installed** (platform needs `pg`, grounded needs transformers.js and jest, and everything after the move to vitest needs vitest). The suite today is the 30 tasks whose tests need nothing but Node, which is why platform and grounded have none. `--install` turns installs on, cached by lockfile.
+- **No person has read a task yet.**
+- **No real agent has run yet.** The first pass is Claude Haiku 5.5, 30 tasks, 3 tries each, under 5 dollars.
+- Platform's tests need Postgres; the harness starts a throwaway one from the local binaries when a task needs it. It's tested by hand, not in CI, since no current task needs it.
+
+## Running it
+
+From the repo root, with clones of the target repos next to this one:
+
+```bash
+# turn history into candidates (reads pull requests and issues with gh, cached)
+node bench/mine.ts ../pq-tracker mitthoma/pq-tracker bench/candidates/pq-tracker.json
+
+# run the tests and keep the candidates that are real tasks
+node bench/validate.ts .. bench/candidates/*.json --runs 3
+
+# free controls
+node bench/run.ts --agent oracle --repos .. --out bench/results/controls/oracle.jsonl
+
+# a real agent: see the worst case first
+node bench/run.ts --agent claude --seeds 3 --attempt-budget 0.50 --spend-limit 40 --dry-run
+
+# the report
+node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md
+```
+
+## Files
+
+| File | What it does |
+|---|---|
+| `mine.ts` | history to candidates |
+| `statement.ts` | what an agent is told, from an issue, a pull request or a commit |
+| `interface.ts` | names the hidden tests import that don't exist yet |
+| `paths.ts` | which files are tests, which are settings, what counts as tampering |
+| `runners.ts`, `reporter.mjs` | running `node --test`, jest or vitest on chosen files and reading results back by test name |
+| `workspace.ts` | snapshots with no future history; patches; dependency cache |
+| `services.ts` | a throwaway Postgres for tasks that need one |
+| `validate.ts` | candidates to tasks |
+| `agents.ts` | the controls, and Claude Code headless |
+| `grade.ts` | one attempt to one verdict |
+| `run.ts` | an agent over the suite, under a spend limit |
+| `stats.ts` | intervals, bootstrap, pass@k, the size horizon |
+| `report.ts` | `RESULTS.md` |
+
+Like the runner, nothing here has a runtime dependency: it all runs with plain `node`.

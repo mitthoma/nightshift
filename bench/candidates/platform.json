@@ -1,0 +1,629 @@
+{
+  "candidates": [
+    {
+      "id": "platform-8258489",
+      "repo": "mitthoma/platform",
+      "base": "be635c771b2fd3c07e41d7703ead48a95f18f446",
+      "fix": "82584895b8345a2702dbef1f08a4ab1846e24871",
+      "kind": "commit",
+      "cluster": "platform#pr1",
+      "title": "Add a free way to deploy: one Vercel function and a Neon database",
+      "statement": "# Add a free way to deploy: one Vercel function and a Neon database\n\nThe AWS setup costs about $20 to $25 a month whether used or not. This\nadds a second path that costs nothing: the same API as one Vercel\nfunction, on any Postgres with a public address.\n\nThe Vercel build applies migrations first, over the direct connection,\nand fails the build if one fails. It then writes the function in Vercel's\nBuild Output format, so nothing depends on how Vercel compiles TypeScript.\n\nAn upload over 2 MB sent over HTTP was answered 400. It is now 413, with\na test over a real socket.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/http.ts`: `export function listener(handle: (request: Request) => Promise<Response>)`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/platform.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".gitignore",
+        "README.md",
+        "scripts/build-vercel.mjs",
+        "src/http.ts",
+        "src/migrate.ts",
+        "src/server.ts",
+        "src/vercel.ts",
+        "vercel.json"
+      ],
+      "interface": [
+        {
+          "module": "src/http.ts",
+          "name": "listener",
+          "declaration": "export function listener(handle: (request: Request) => Promise<Response>)"
+        }
+      ],
+      "size": {
+        "sourceLines": 128,
+        "sourceFiles": 7,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-13T10:24:46-06:00",
+      "runner": "node-test",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-pr2",
+      "repo": "mitthoma/platform",
+      "base": "a1f4a0479fce4e0300fa56a6c6d80c9a04d52aa9",
+      "fix": "972f79408fb471db7e30d7cefa27a963de4fc5ac",
+      "pr": 2,
+      "kind": "pull-request",
+      "cluster": "platform#pr2",
+      "title": "Say what is missing when no database is attached",
+      "statement": "# Say what is missing when no database is attached\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/vercel.ts`: `export function vercelHandler(env: Record<string, string | undefined> = process.env): Handler`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "test/platform.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "src/vercel.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/vercel.ts",
+          "name": "vercelHandler",
+          "declaration": "export function vercelHandler(env: Record<string, string | undefined> = process.env): Handler"
+        }
+      ],
+      "size": {
+        "sourceLines": 24,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-13T20:34:50-06:00",
+      "runner": "node-test",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-pr3",
+      "repo": "mitthoma/platform",
+      "base": "972f79408fb471db7e30d7cefa27a963de4fc5ac",
+      "fix": "433ef2e8ec41cc820cfd05a94db223c42bddc79a",
+      "pr": 3,
+      "kind": "pull-request",
+      "cluster": "platform#pr3",
+      "title": "Preview builds no longer apply migrations",
+      "statement": "# Preview builds no longer apply migrations\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/may-migrate.mjs`: `export function mayMigrate(env)`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "test/build.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "scripts/build-vercel.mjs",
+        "scripts/may-migrate.mjs"
+      ],
+      "interface": [
+        {
+          "module": "scripts/may-migrate.mjs",
+          "name": "mayMigrate",
+          "declaration": "export function mayMigrate(env)"
+        }
+      ],
+      "size": {
+        "sourceLines": 28,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-16T22:17:50-06:00",
+      "runner": "node-test",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-pr14",
+      "repo": "mitthoma/platform",
+      "base": "433ef2e8ec41cc820cfd05a94db223c42bddc79a",
+      "fix": "39051eba60d50ef27379478ab396b42eddf67fc4",
+      "pr": 14,
+      "kind": "pull-request",
+      "cluster": "platform#pr14",
+      "title": "Let the CDN answer reads, and tell callers when nothing changed",
+      "statement": "# Let the CDN answer reads, and tell callers when nothing changed\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/api.ts`: `export function sameTag(ifNoneMatch: string | undefined, etag: string): boolean`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "test/platform.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "src/api.ts",
+        "src/http.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/api.ts",
+          "name": "sameTag",
+          "declaration": "export function sameTag(ifNoneMatch: string | undefined, etag: string): boolean"
+        }
+      ],
+      "size": {
+        "sourceLines": 99,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-17T19:44:45-06:00",
+      "runner": "node-test",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-pr15",
+      "repo": "mitthoma/platform",
+      "base": "39051eba60d50ef27379478ab396b42eddf67fc4",
+      "fix": "bfde52db962962d23280912271330b53efbbc871",
+      "pr": 15,
+      "issue": 4,
+      "kind": "pull-request",
+      "cluster": "platform#pr15",
+      "title": "Work out per-scan totals and changes when a scan is saved, not on every read",
+      "statement": "# Work out per-scan totals and changes when a scan is saved, not on every read\n\n**Why**\nThe history and changes routes rebuild their answers from every result ever stored, on every request. About 7,000 rows on 17 December, and 492 more each day.\n\n**What**\nWhen a scan is saved, write its totals (overall and per sector) and any changed answers to their own tables in the same transaction. The two routes read those tables. One migration fills them in for scans already stored.\n\n**Done when**\n- Both routes return exactly what they return today for the stored history.\n- A test saves scans and compares the stored totals and changes with ones computed the old way.\n- Saving the same scan twice still changes nothing.",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "test/platform.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "db/migrations/002_totals_and_changes.sql",
+        "src/tracker.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 138,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-17T20:33:45-06:00",
+      "runner": "node-test",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-pr16",
+      "repo": "mitthoma/platform",
+      "base": "bfde52db962962d23280912271330b53efbbc871",
+      "fix": "3af6baa96bbfd8dadff3a38bd4fdfabced8cb07b",
+      "pr": 16,
+      "kind": "pull-request",
+      "cluster": "platform#pr16",
+      "title": "Let every product report how its scheduled jobs went",
+      "statement": "# Let every product report how its scheduled jobs went\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/reports.ts`: `export function parseTokens(setting: string | undefined): Map<string, string>`\n- `src/reports.ts`: `export async function products(db: Db)`\n- `src/reports.ts`: `export async function reports(db: Db, product: string, kind?: string): Promise<Report[] | null>`\n- `src/reports.ts`: `export async function saveReport(db: Db, product: string, input: unknown, now: Date = new Date()): Promise<{ saved: boolean; product: string; kind: string; ranAt: string }>`\n- `src/reports.ts`: `export function validateReport(input: unknown, now: Date = new Date()): Report`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "test/reports.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "db/migrations/003_products_and_reports.sql",
+        "src/api.ts",
+        "src/reports.ts",
+        "src/server.ts",
+        "src/vercel.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/reports.ts",
+          "name": "parseTokens",
+          "declaration": "export function parseTokens(setting: string | undefined): Map<string, string>"
+        },
+        {
+          "module": "src/reports.ts",
+          "name": "products",
+          "declaration": "export async function products(db: Db)"
+        },
+        {
+          "module": "src/reports.ts",
+          "name": "reports",
+          "declaration": "export async function reports(db: Db, product: string, kind?: string): Promise<Report[] | null>"
+        },
+        {
+          "module": "src/reports.ts",
+          "name": "saveReport",
+          "declaration": "export async function saveReport(db: Db, product: string, input: unknown, now: Date = new Date()): Promise<{ saved: boolean; product: string; kind: string; ranAt: string }>"
+        },
+        {
+          "module": "src/reports.ts",
+          "name": "validateReport",
+          "declaration": "export function validateReport(input: unknown, now: Date = new Date()): Report"
+        }
+      ],
+      "size": {
+        "sourceLines": 232,
+        "sourceFiles": 5,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-17T21:33:56-06:00",
+      "runner": "node-test",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-pr17",
+      "repo": "mitthoma/platform",
+      "base": "3af6baa96bbfd8dadff3a38bd4fdfabced8cb07b",
+      "fix": "08c0617a13bf7964a1ceed617ecbd0c19c8b93f0",
+      "pr": 17,
+      "kind": "pull-request",
+      "cluster": "platform#pr17",
+      "title": "Add the access audit as a product that can report",
+      "statement": "# Add the access audit as a product that can report\n\nAfter: merging:** add `,agent-access-audit=<a value from openssl rand -hex 32>` to the end of `REPORT_TOKENS` on this project in Vercel, and redeploy. Until then its reports are refused, and nothing else changes.",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "test/reports.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "db/migrations/004_audit_product.sql"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 4,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-17T21:58:27-06:00",
+      "runner": "node-test",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-pr18",
+      "repo": "mitthoma/platform",
+      "base": "08c0617a13bf7964a1ceed617ecbd0c19c8b93f0",
+      "fix": "e3cc7f32f02fb32932827e9bd4b5568821fc984d",
+      "pr": 18,
+      "issue": 12,
+      "kind": "pull-request",
+      "cluster": "platform#pr18",
+      "title": "A status route, and a check that opens an issue when a product goes stale",
+      "statement": "# A status route, and a check that opens an issue when a product goes stale\n\n**Why**\nIf the daily scan or the data refresh stops arriving, nothing notices.\n\n**What**\n`GET /v1/status` lists each product's last run and whether it is later than expected. A scheduled workflow reads it and opens one issue per stale product, and closes it when the product catches up.\n\n**Done when**\n- A scan more than 36 hours old shows as stale.\n- The workflow never opens a second issue for the same product.\n- The route is safe to cache like the other reads.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/db.ts`: `export function keepFullVerification(url: string): string`\n- `src/status.ts`: `export const EXPECTED_HOURS: Readonly<Record<string, number>>`\n- `src/status.ts`: `export function judge(lastRun: Date | null, expectedHours: number | null, now: Date): { late: boolean; lateSince: string | null }`\n- `src/status.ts`: `export async function status(db: Db, now: Date = new Date()): Promise<ProductStatus[]>`\n- `scripts/stale-issues.mjs`: `export function issueBody(p)`\n- `scripts/stale-issues.mjs`: `export function plan(status, openIssues)`\n- `scripts/stale-issues.mjs`: `export async function run(env = process.env, http = fetch)`\n- `scripts/stale-issues.mjs`: `export const titleFor = (id) =>`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "test/platform.test.ts",
+        "test/status.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/stale.yml",
+        "README.md",
+        "scripts/stale-issues.mjs",
+        "src/api.ts",
+        "src/db.ts",
+        "src/status.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/db.ts",
+          "name": "keepFullVerification",
+          "declaration": "export function keepFullVerification(url: string): string"
+        },
+        {
+          "module": "src/status.ts",
+          "name": "EXPECTED_HOURS",
+          "declaration": "export const EXPECTED_HOURS: Readonly<Record<string, number>>"
+        },
+        {
+          "module": "src/status.ts",
+          "name": "judge",
+          "declaration": "export function judge(lastRun: Date | null, expectedHours: number | null, now: Date): { late: boolean; lateSince: string | null }"
+        },
+        {
+          "module": "src/status.ts",
+          "name": "status",
+          "declaration": "export async function status(db: Db, now: Date = new Date()): Promise<ProductStatus[]>"
+        },
+        {
+          "module": "scripts/stale-issues.mjs",
+          "name": "issueBody",
+          "declaration": "export function issueBody(p)"
+        },
+        {
+          "module": "scripts/stale-issues.mjs",
+          "name": "plan",
+          "declaration": "export function plan(status, openIssues)"
+        },
+        {
+          "module": "scripts/stale-issues.mjs",
+          "name": "run",
+          "declaration": "export async function run(env = process.env, http = fetch)"
+        },
+        {
+          "module": "scripts/stale-issues.mjs",
+          "name": "titleFor",
+          "declaration": "export const titleFor = (id) =>"
+        }
+      ],
+      "size": {
+        "sourceLines": 204,
+        "sourceFiles": 4,
+        "testFiles": 2,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-20T11:24:53-06:00",
+      "runner": "node-test",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-1c229b7",
+      "repo": "mitthoma/platform",
+      "base": "7ed5389de734209ba50637333094eb4932c37c16",
+      "fix": "1c229b7098d7de2ae11be287b0ab55c6b3f92384",
+      "kind": "commit",
+      "cluster": "platform#pr19",
+      "title": "Unit tests for every module",
+      "statement": "# Unit tests for every module\n\nRouting, validation, ETags and caching, reports, status and lateness,\nsslmode rewriting, the migration runner, the tracker import, send-history,\nthe Vercel and Lambda entry points, the build script and the late-product\ncheck. The database, git, esbuild and the network are replaced at the edge.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/unit/api.test.ts",
+        "test/unit/build-scripts.test.ts",
+        "test/unit/db.test.ts",
+        "test/unit/entrypoints.test.ts",
+        "test/unit/history-scripts.test.ts",
+        "test/unit/http.test.ts",
+        "test/unit/reports.test.ts",
+        "test/unit/stale-issues.test.ts",
+        "test/unit/status.test.ts",
+        "test/unit/tracker.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 10,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:37:45+00:00",
+      "runner": "vitest",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-0189313",
+      "repo": "mitthoma/platform",
+      "base": "990104ef3c3c06d3410d38e6623af62070d586f6",
+      "fix": "018931317d2c5e5c7d3694b9e5abede1af6153dc",
+      "kind": "commit",
+      "cluster": "platform#pr19",
+      "title": "Fix two test doubles: pg.Pool as a class, raw bytes for non-JSON bodies",
+      "statement": "# Fix two test doubles: pg.Pool as a class, raw bytes for non-JSON bodies",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/unit/db.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:41:12+00:00",
+      "runner": "vitest",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-990104e",
+      "repo": "mitthoma/platform",
+      "base": "2dbff50b8ac26d2fbfe08dfde8d4660da3034a6e",
+      "fix": "990104ef3c3c06d3410d38e6623af62070d586f6",
+      "kind": "commit",
+      "cluster": "platform#pr19",
+      "title": "Make the code pass the new typecheck",
+      "statement": "# Make the code pass the new typecheck\n\nType-only changes, erased at run time: a scan row is read as unknown\nbefore it is checked, and the AWS SDK module the Lambda runtime provides\ngets a small declaration. Two test lines say what they read.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/platform.test.ts",
+        "test/unit/build-scripts.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/tracker.ts",
+        "tsconfig.json",
+        "types/aws-sdk.d.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 16,
+        "sourceFiles": 3,
+        "testFiles": 2,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:41:12+00:00",
+      "runner": "vitest",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-074e669",
+      "repo": "mitthoma/platform",
+      "base": "6e71a3c5b5efbcf184081b1446491f619befca31",
+      "fix": "074e6699d73a6a4ea35becded50833d8159e3a7f",
+      "kind": "commit",
+      "cluster": "platform#pr19",
+      "title": "Move the one query in api.ts into tracker.ts",
+      "statement": "# Move the one query in api.ts into tracker.ts\n\nEvery route read its data through tracker.ts, reports.ts or status.ts\nexcept /v1/checks, which ran its SQL inline. It is now checks() in\ntracker.ts, with a unit test, so api.ts only routes and shapes answers.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/tracker.ts`: `export async function checks(db: Db)`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/unit/tracker.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/api.ts",
+        "src/tracker.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/tracker.ts",
+          "name": "checks",
+          "declaration": "export async function checks(db: Db)"
+        }
+      ],
+      "size": {
+        "sourceLines": 23,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:08:13+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "platform-9992909",
+      "repo": "mitthoma/platform",
+      "base": "4897c42048c81a4be81e2d3f158307f38c3327ae",
+      "fix": "9992909c170381dbfcbda96b033a2a7c563e155d",
+      "kind": "commit",
+      "cluster": "platform#pr19",
+      "title": "Name the shapes that were typed as any",
+      "statement": "# Name the shapes that were typed as any\n\ntracker.ts: the stored-result row (StoredResult) and one history entry\n(HistoryDay), which history() now returns. import-tracker.ts: the change\nline and the four totals it compares. lambda.ts: the function-URL event\n(FunctionUrlEvent), which the entry-point tests now build. No runtime\nchange.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/unit/entrypoints.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/import-tracker.ts",
+        "src/lambda.ts",
+        "src/tracker.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 49,
+        "sourceFiles": 3,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:08:46+00:00",
+      "runner": "vitest",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "platform-6284d9c",
+      "repo": "mitthoma/platform",
+      "base": "b923dbaa9efc4fb4a21240baf22628c38ebba2b0",
+      "fix": "6284d9c1eb7755d42f88f153f7ffd4e01861a536",
+      "kind": "commit",
+      "cluster": "platform#pr19",
+      "title": "Drop a copy of the mayMigrate test; use the shared database helper",
+      "statement": "# Drop a copy of the mayMigrate test; use the shared database helper\n\ntest/build.test.ts repeated the mayMigrate cases that\ntest/unit/build-scripts.test.ts already covers in full, and read\nDATABASE_URL with its own fallback address. It now keeps only the real\nbuild against a real Postgres, and gets the address from\ntest/helpers/db.ts like the other database tests, which says what is\nmissing when it is not set.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/build.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:09:04+00:00",
+      "runner": "vitest",
+      "services": [
+        "postgres"
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "id": "platform-pr19",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "platform-855bf6d",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-4aac3eb",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-b923dba",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-4897c42",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-6e71a3c",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-1309876",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-2dbff50",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-42d98d8",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-4a9afa1",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "platform-7ed5389",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "platform-pr1",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json dependencies, package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "platform-be635c7",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json dependencies, package.json devDependencies. Agents cannot install packages."
+    }
+  ]
+}
