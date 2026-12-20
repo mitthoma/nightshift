@@ -55,7 +55,12 @@ export function setOutput(values: Record<string, string | number>): void {
   else console.log(lines.join('\n'));
 }
 
-/** The marker that wraps a run record inside an issue comment. */
+/** Appends markdown to the job summary, the page GitHub shows for a run. Does nothing outside Actions. */
+export function summary(markdown: string): void {
+  const file = process.env.GITHUB_STEP_SUMMARY;
+  if (file) fs.appendFileSync(file, markdown);
+}
+
 /**
  * Who an agent's commits are signed as. The name is ours. The address is the
  * GitHub Actions bot's own, because that is what made the commit.
@@ -66,5 +71,6 @@ export function setOutput(values: Record<string, string | number>): void {
 export const COMMIT_NAME = 'nightshift';
 export const COMMIT_EMAIL = '41898282+github-actions[bot]@users.noreply.github.com';
 
+/** The marker that wraps a run record inside an issue comment. */
 export const RECORD_OPEN = '<!-- nightshift:run';
 export const RECORD_CLOSE = 'nightshift:run -->';

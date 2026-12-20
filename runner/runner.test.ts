@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { refusal, spentThisMonth, type Issue } from './pick.ts';
+import { idleSummary, refusal, spentThisMonth, type Issue } from './pick.ts';
 import { buildPrompt, parseChecks } from './prompt.ts';
 import { addedLines, countEscapeHatches, countTodos, dependenciesAdded, duplicateBlocks, parseNumstat } from './ledger.ts';
 import { blocked } from './guard.ts';
 import { decideOutcome } from './record.ts';
-import { issueComment, mergedCost, pullRequestBody, recordFromComment, scoreboard } from './render.ts';
-import { classify, recordsFrom, replaceScoreboard } from './collect.ts';
+import { issueComment, mergedCost, pullRequestBody, queueText, recordFromComment, scoreboard } from './render.ts';
+import { classify, recordsFrom, replaceScoreboard, waiting } from './collect.ts';
 import { fallbackRecord } from './publish.ts';
 import type { LoggedRun, RunRecord } from './types.ts';
 
@@ -67,6 +67,14 @@ test('the spend cap counts only runs from the current month', () => {
     { startedAt: '2026-12-05T02:00:00Z', agent: { costUsd: 2 } },
   ];
   assert.equal(spentThisMonth(runs, new Date('2026-12-05T12:00:00Z')), 3.5);
+});
+
+test('a night with nothing to pick says why, in the job summary', () => {
+  assert.equal(idleSummary('mitthoma/grounded', []), 'Nothing ran: no open issue in mitthoma/grounded is labeled `nightshift`. Label an issue you wrote to queue it.\n');
+  const refused = idleSummary('mitthoma/grounded', [{ number: 4, why: 'it was written by stranger, not by the repository owner' }]);
+  assert.match(refused, /^Nothing ran: 1 issue is labeled `nightshift` in mitthoma\/grounded, and none may be worked on\./);
+  assert.match(refused, /- #4: it was written by stranger, not by the repository owner\./);
+  assert.match(idleSummary('a/b', [{ number: 1, why: 'x' }, { number: 2, why: 'y' }]), /2 issues are labeled/);
 });
 
 // --- the prompt ---------------------------------------------------------------
@@ -210,6 +218,22 @@ test('cost per merged change charges every decided run to the ones that landed',
   // Nothing decided: no line at all.
   assert.doesNotMatch(scoreboard([logged('open', 1)]), /Cost per merged change/);
   assert.doesNotMatch(scoreboard([]), /Cost per merged change/);
+});
+
+test('the scoreboard says what is queued, counting only issues an agent would take', () => {
+  const labeled = [issue(), issue({ number: 8, user: { login: 'stranger' } }), issue({ number: 9, body: 'short' })];
+  assert.equal(waiting('mitthoma/pq-tracker', labeled), 1);
+  assert.equal(waiting('mitthoma/pq-tracker', []), 0);
+
+  const idle = queueText([{ repo: 'mitthoma/pq-tracker', waiting: 0 }, { repo: 'mitthoma/grounded', waiting: 0 }], 'nightshift');
+  assert.match(idle, /^Queued: nothing\. No target has an open issue labeled `nightshift`/);
+  assert.equal(
+    queueText([{ repo: 'mitthoma/pq-tracker', waiting: 2 }, { repo: 'mitthoma/grounded', waiting: 0 }, { repo: 'mitthoma/platform', waiting: 0 }], 'nightshift'),
+    'Queued: 2 in pq-tracker. Nothing in grounded, platform.',
+  );
+  assert.equal(queueText([], 'nightshift'), '');
+  assert.match(scoreboard([], idle), /\n\nQueued: nothing\./);
+  assert.doesNotMatch(scoreboard([]), /Queued/);
 });
 
 test('the scoreboard is swapped in between its markers and nowhere else', () => {

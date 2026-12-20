@@ -134,7 +134,27 @@ function mergedCostText(c: MergedCost): string {
   return `Cost per merged change: $${c.perMerged.toFixed(2)}. That is the $${c.spent.toFixed(2)} spent on ${c.decided} decided ${c.decided === 1 ? 'run' : 'runs'}, divided by the ${c.merged} that ${c.merged === 1 ? 'was' : 'were'} merged.${unreported}`;
 }
 
-export function scoreboard(runs: LoggedRun[]): string {
+/** How many issues each target has that an agent may pick up, read when the scoreboard is rebuilt. */
+export interface Queued {
+  repo: string;
+  waiting: number;
+}
+
+/** One line on what is queued, so a quiet scoreboard says why it is quiet. Empty when there are no targets. */
+export function queueText(queue: Queued[], label: string): string {
+  if (queue.length === 0) return '';
+  const name = (q: Queued) => q.repo.split('/')[1];
+  const busy = queue.filter((q) => q.waiting > 0);
+  const idle = queue.filter((q) => q.waiting === 0);
+  if (busy.length === 0) {
+    return `Queued: nothing. No target has an open issue labeled \`${label}\` that its owner wrote, so a nightly run has nothing to pick up.`;
+  }
+  const waiting = busy.map((q) => `${q.waiting} in ${name(q)}`).join(', ');
+  const none = idle.length ? ` Nothing in ${idle.map(name).join(', ')}.` : '';
+  return `Queued: ${waiting}.${none}`;
+}
+
+export function scoreboard(runs: LoggedRun[], queued = ''): string {
   const count = (s: LoggedRun['status']) => runs.filter((r) => r.status === s).length;
   const cost = runs.reduce((n, r) => n + (r.agent.costUsd ?? 0), 0);
   const decided = count('merged_as_is') + count('merged_after_fixes') + count('rejected') + count('no_pull_request');
@@ -156,6 +176,7 @@ export function scoreboard(runs: LoggedRun[]): string {
     '',
     rate,
     ...(perMerged ? ['', perMerged] : []),
+    ...(queued ? ['', queued] : []),
     '',
     '| Date | Where | Task | Result | Lines | Cost | Started |',
     '|---|---|---|---|---|---|---|',
