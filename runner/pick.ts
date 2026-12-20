@@ -4,7 +4,7 @@
 // issue, so the question "who can write an issue the agent will obey" is the
 // whole security model. The answer here: only the repository owner.
 
-import { env, github, githubAll, setOutput, writeJson } from './lib.ts';
+import { env, github, githubAll, setOutput, summary, writeJson } from './lib.ts';
 
 export interface Issue {
   number: number;
@@ -34,6 +34,19 @@ export function refusal(issue: Issue, owner: string): string | null {
   return null;
 }
 
+/**
+ * What the job summary says when nothing is picked, so an idle night reads as
+ * idle and not as broken. `skipped` holds the labeled issues that were refused.
+ */
+export function idleSummary(repo: string, skipped: Array<{ number: number; why: string }>): string {
+  if (skipped.length === 0) {
+    return `Nothing ran: no open issue in ${repo} is labeled \`${LABEL}\`. Label an issue you wrote to queue it.\n`;
+  }
+  const count = skipped.length === 1 ? '1 issue is' : `${skipped.length} issues are`;
+  const lines = skipped.map((s) => `- #${s.number}: ${s.why}.`);
+  return `Nothing ran: ${count} labeled \`${LABEL}\` in ${repo}, and none may be worked on.\n\n${lines.join('\n')}\n`;
+}
+
 /** Dollars spent by logged runs in the same calendar month (UTC) as `now`. */
 export function spentThisMonth(runs: Array<{ startedAt: string; agent: { costUsd: number | null } }>, now: Date): number {
   const month = now.toISOString().slice(0, 7);
@@ -50,11 +63,14 @@ async function main() {
   if (cap > 0 && process.env.LOG_URL) {
     try {
       const response = await fetch(process.env.LOG_URL);
-      const runs = response.ok ? await response.json() : [];
+      // An error page is not an empty log. Reading it as one would count the month from zero.
+      if (!response.ok) throw new Error(`the log answered ${response.status}`);
+      const runs = await response.json();
       const spent = spentThisMonth(runs, new Date());
       console.log(`Spent this month: $${spent.toFixed(2)} of a $${cap.toFixed(2)} cap.`);
       if (spent >= cap) {
         console.log('The monthly cap is reached. Nothing will run.');
+        summary(`Nothing ran: $${spent.toFixed(2)} has been spent this month, which reaches the $${cap.toFixed(2)} cap.\n`);
         setOutput({ number: '', title: '' });
         return;
       }
@@ -65,6 +81,7 @@ async function main() {
   }
 
   let chosen: Issue | null = null;
+  const skipped: Array<{ number: number; why: string }> = [];
 
   if (wanted) {
     const issue = await github<Issue>(`/repos/${repo}/issues/${Number(wanted)}`);
@@ -77,6 +94,7 @@ async function main() {
       const why = refusal(issue, owner);
       if (why) {
         console.log(`Skipping #${issue.number}: ${why}.`);
+        skipped.push({ number: issue.number, why });
         continue;
       }
       chosen = issue;
@@ -85,12 +103,15 @@ async function main() {
   }
 
   if (!chosen) {
-    console.log('No issue is waiting.');
+    const idle = idleSummary(repo, skipped);
+    console.log(idle.trim());
+    summary(idle);
     setOutput({ number: '', title: '' });
     return;
   }
 
   console.log(`Picked #${chosen.number}: ${chosen.title}`);
+  summary(`Picked #${chosen.number}: ${chosen.title}\n`);
   writeJson('task.json', { repo, number: chosen.number, title: chosen.title, body: chosen.body });
   setOutput({ number: chosen.number, title: chosen.title });
 }

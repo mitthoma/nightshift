@@ -13,6 +13,8 @@ Merged as-is: 6 of 8 decided runs.
 
 Cost per merged change: $0.43. That is the $2.99 spent on 8 decided runs, divided by the 7 that were merged.
 
+Queued: nothing. No target has an open issue labeled `nightshift` that its owner wrote, so a nightly run has nothing to pick up.
+
 | Date | Where | Task | Result | Lines | Cost | Started |
 |---|---|---|---|---|---|---|
 | 2026-12-13 | pq-tracker [#27](https://github.com/mitthoma/pq-tracker/pull/27) | Stop one shared word from passing the wrong organization in verify | merged as-is | +83 / -8 | $0.31 | schedule |
@@ -103,12 +105,16 @@ The target repo needs three things:
 2. A workflow that calls this one. See [`pq-tracker`'s](https://github.com/mitthoma/pq-tracker/blob/main/.github/workflows/nightshift.yml).
 3. Issues written by the owner, labeled `nightshift`.
 
-Then add the repo to [`targets.json`](targets.json) so its runs are logged here.
+Then add the repo to [`targets.json`](targets.json) so its runs are logged here and the scoreboard says what it has queued.
+
+The defaults assume `npm run lint`, `npm test`, `npm run build` and `npm run typecheck` all exist. A repo with fewer scripts sets `checks` and `allowed_tools` to match. The agent job has no database, so a repo whose tests need one has to start it in the `install` command, which runs before the agent.
+
+A night with nothing to do is not an error. The run's summary says why nothing ran: no labeled issue, a labeled issue the owner did not write, or the month's cap.
 
 ## Status
 
 The first runs have happened, all on [pq-tracker](https://github.com/mitthoma/pq-tracker) so far. The scoreboard at the top is the record. It is rebuilt from what the target repo shows in public, not written by hand, so a rejected run shows up there the same as a merged one.
 
-The nightly schedule is on. It only picks up issues the maintainer wrote and labeled. Still on GitHub's hosted runners. The AWS side is written and tested but not deployed: a schedule that starts runs on time, and machines in my own account for the agent job. [`docs/aws.md`](docs/aws.md) has the plan, the steps, and what it does not fix.
+The nightly schedule is on. It only picks up issues the maintainer wrote and labeled. The "Queued" line under the scoreboard shows whether any target has one waiting. Still on GitHub's hosted runners. The AWS side is written and tested but not deployed: a schedule that starts runs on time, and machines in my own account for the agent job. [`docs/aws.md`](docs/aws.md) has the plan, the steps, and what it does not fix.
 
 Mitchell Thomas

@@ -3,7 +3,8 @@
 
 import fs from 'node:fs';
 import { github, githubAll, readJson, writeJson } from './lib.ts';
-import { recordFromComment, scoreboard } from './render.ts';
+import { LABEL, refusal, type Issue } from './pick.ts';
+import { queueText, recordFromComment, scoreboard, type Queued } from './render.ts';
 import type { LoggedRun, RunRecord } from './types.ts';
 
 /** The account GitHub Actions posts as when a workflow uses its own token. */
@@ -30,6 +31,12 @@ export function recordsFrom(repo: string, comments: Array<{ user: { login: strin
     .filter((r): r is RunRecord => r !== null && r.repo === repo);
 }
 
+/** Labeled issues an agent would actually take: the same rule pick.ts applies, with the repo's owner as the author it trusts. */
+export function waiting(repo: string, issues: Issue[]): number {
+  const owner = repo.split('/')[0];
+  return issues.filter((i) => refusal(i, owner) === null).length;
+}
+
 export function replaceScoreboard(readme: string, table: string): string {
   const start = readme.indexOf(START);
   const end = readme.indexOf(END);
@@ -40,8 +47,12 @@ export function replaceScoreboard(readme: string, table: string): string {
 async function main() {
   const { targets } = readJson<{ targets: string[] }>('targets.json');
   const runs: LoggedRun[] = [];
+  const queue: Queued[] = [];
 
   for (const repo of targets) {
+    const labeled = await githubAll<Issue>(`/repos/${repo}/issues?state=open&labels=${LABEL}`);
+    queue.push({ repo, waiting: waiting(repo, labeled) });
+
     const comments = await githubAll<{ user: { login: string } | null; body: string | null }>(`/repos/${repo}/issues/comments?sort=created&direction=asc`);
     for (const record of recordsFrom(repo, comments)) {
       let pr: PullRequest | null = null;
@@ -56,7 +67,7 @@ async function main() {
 
   runs.sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   writeJson('log/runs.json', runs);
-  fs.writeFileSync('README.md', replaceScoreboard(fs.readFileSync('README.md', 'utf8'), scoreboard(runs)));
+  fs.writeFileSync('README.md', replaceScoreboard(fs.readFileSync('README.md', 'utf8'), scoreboard(runs, queueText(queue, LABEL))));
   console.log(`Logged ${runs.length} runs across ${targets.length} repos.`);
 }
 
