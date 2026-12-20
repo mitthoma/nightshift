@@ -266,7 +266,7 @@ jobs:
           git reset --quiet --soft "$BASE"   # fold in any commit the agent made anyway
           git add -A
           git diff --cached --binary > "$RUN_DIR/change.patch"
-          git diff --cached --name-only > "$RUN_DIR/changed.txt"
+          git diff --cached --name-only --no-renames > "$RUN_DIR/changed.txt"   # a rename lists both names, so moving a protected file away counts
           echo "Files changed: $(wc -l < "$RUN_DIR/changed.txt")"
       - name: Measure the change
         if: always() && steps.agent.outputs.exit != ''
