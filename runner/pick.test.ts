@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { LABEL } from './lib.ts';
-import { idleSummary, main, refusal, spentThisMonth } from './pick.ts';
+import { idleSummary, main, monthSpend, refusal, spentThisMonth } from './pick.ts';
 import { fakeFetch, inDir, issue, readJsonFile, readText, tempDir } from './test/helpers.ts';
 
 describe('refusal', () => {
@@ -79,6 +79,21 @@ describe('spentThisMonth', () => {
 
   test('a run with no reported cost counts as zero', () => {
     expect(spentThisMonth([run('2026-12-02T00:00:00Z', null), run('2026-12-03T00:00:00Z', 0.25)], new Date('2026-12-04T00:00:00Z'))).toBe(0.25);
+  });
+});
+
+describe('monthSpend', () => {
+  const now = new Date('2026-12-10T00:00:00Z');
+
+  test('reads the log at the address given and totals this month', async () => {
+    const { calls } = fakeFetch({ 'GET /log/runs.json': { json: [{ startedAt: '2026-12-01T00:00:00Z', agent: { costUsd: 1.5 } }, { startedAt: '2026-11-01T00:00:00Z', agent: { costUsd: 9 } }] } });
+    await expect(monthSpend('https://raw.example.com/log/runs.json', now)).resolves.toBe(1.5);
+    expect(calls.map((c) => c.url.href)).toEqual(['https://raw.example.com/log/runs.json']);
+  });
+
+  test('an unreadable log is an error, never zero spent', async () => {
+    fakeFetch({ 'GET /log/runs.json': { status: 500, text: 'oops' } });
+    await expect(monthSpend('https://raw.example.com/log/runs.json', now)).rejects.toThrow('Could not read the run log to check the spend cap: Error: the log answered 500');
   });
 });
 

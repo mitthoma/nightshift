@@ -5,7 +5,7 @@
 // whole security model. The answer here: only the repository owner.
 
 import { LABEL, env, github, githubAll, setOutput, summary, writeJson } from './lib.ts';
-import type { Issue } from './types.ts';
+import type { Issue, RunRecord } from './types.ts';
 
 /** Why an issue may not be worked on, or null if it may. */
 export function refusal(issue: Issue, owner: string): string | null {
@@ -36,10 +36,29 @@ export function idleSummary(repo: string, skipped: Array<{ number: number; why: 
   return `Nothing ran: ${count} labeled \`${LABEL}\` in ${repo}, and none may be worked on.\n\n${lines.join('\n')}\n`;
 }
 
+/** The part of a logged run the spend cap reads. */
+export type SpendRow = Pick<RunRecord, 'startedAt'> & { agent: Pick<RunRecord['agent'], 'costUsd'> };
+
 /** Dollars spent by logged runs in the same calendar month (UTC) as `now`. */
-export function spentThisMonth(runs: Array<{ startedAt: string; agent: { costUsd: number | null } }>, now: Date): number {
+export function spentThisMonth(runs: SpendRow[], now: Date): number {
   const month = now.toISOString().slice(0, 7);
   return runs.filter((r) => r.startedAt.startsWith(month)).reduce((sum, r) => sum + (r.agent.costUsd ?? 0), 0);
+}
+
+/**
+ * Reads the public run log and returns what this month has cost. The log is
+ * public, so this needs no credentials. Throws if the log cannot be read:
+ * not being able to read it must not quietly lift the cap.
+ */
+export async function monthSpend(logUrl: string, now: Date): Promise<number> {
+  try {
+    const response = await fetch(logUrl);
+    // An error page is not an empty log. Reading it as one would count the month from zero.
+    if (!response.ok) throw new Error(`the log answered ${response.status}`);
+    return spentThisMonth((await response.json()) as SpendRow[], now);
+  } catch (err) {
+    throw new Error(`Could not read the run log to check the spend cap: ${String(err)}`);
+  }
 }
 
 export async function main() {
@@ -48,24 +67,15 @@ export async function main() {
   const wanted = (process.env.ISSUE ?? '').trim();
   const cap = Number(process.env.MONTHLY_CAP_USD ?? '0');
 
-  // The spend cap. The log is public, so this needs no credentials.
+  // The spend cap.
   if (cap > 0 && process.env.LOG_URL) {
-    try {
-      const response = await fetch(process.env.LOG_URL);
-      // An error page is not an empty log. Reading it as one would count the month from zero.
-      if (!response.ok) throw new Error(`the log answered ${response.status}`);
-      const runs = (await response.json()) as Parameters<typeof spentThisMonth>[0];
-      const spent = spentThisMonth(runs, new Date());
-      console.log(`Spent this month: $${spent.toFixed(2)} of a $${cap.toFixed(2)} cap.`);
-      if (spent >= cap) {
-        console.log('The monthly cap is reached. Nothing will run.');
-        summary(`Nothing ran: $${spent.toFixed(2)} has been spent this month, which reaches the $${cap.toFixed(2)} cap.\n`);
-        setOutput({ number: '', title: '' });
-        return;
-      }
-    } catch (err) {
-      // Not being able to read the log must not quietly lift the cap.
-      throw new Error(`Could not read the run log to check the spend cap: ${String(err)}`);
+    const spent = await monthSpend(process.env.LOG_URL, new Date());
+    console.log(`Spent this month: $${spent.toFixed(2)} of a $${cap.toFixed(2)} cap.`);
+    if (spent >= cap) {
+      console.log('The monthly cap is reached. Nothing will run.');
+      summary(`Nothing ran: $${spent.toFixed(2)} has been spent this month, which reaches the $${cap.toFixed(2)} cap.\n`);
+      setOutput({ number: '', title: '' });
+      return;
     }
   }
 
