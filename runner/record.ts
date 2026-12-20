@@ -3,8 +3,9 @@
 
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { env, lines, readJson, writeJson } from './lib.ts';
+import { env, lines, readJson, triggerOf, writeJson } from './lib.ts';
 import { blocked } from './guard.ts';
+import { NO_REPORT } from './render.ts';
 import type { Check, Ledger, Outcome, RunRecord } from './types.ts';
 
 /** The fields of Claude Code's `--output-format json` result that we use. */
@@ -61,7 +62,7 @@ export function main(): RunRecord {
     schema: 1,
     repo: task.repo,
     issue: { number: task.number, title: task.title },
-    trigger: env('TRIGGER', 'workflow_dispatch') === 'schedule' ? 'schedule' : 'manual',
+    trigger: triggerOf(env('TRIGGER', 'workflow_dispatch')),
     startedAt: env('STARTED_AT'),
     finishedAt: new Date().toISOString(),
     runUrl: env('RUN_URL'),
@@ -82,7 +83,7 @@ export function main(): RunRecord {
   };
 
   writeJson(env('RECORD_FILE'), record);
-  fs.writeFileSync(env('REPORT_FILE'), (result?.result ?? '').trim() || '_The agent did not produce a report._');
+  fs.writeFileSync(env('REPORT_FILE'), (result?.result ?? '').trim() || NO_REPORT);
   console.log(`Outcome: ${record.outcome}`);
   return record;
 }

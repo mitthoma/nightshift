@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
-import { COMMIT_EMAIL, COMMIT_NAME, RECORD_CLOSE, RECORD_OPEN, apiBase, env, github, githubAll, lines, readJson, setOutput, summary, writeJson } from './lib.ts';
+import { COMMIT_EMAIL, COMMIT_NAME, RECORD_CLOSE, RECORD_OPEN, apiBase, env, github, githubAll, lines, readJson, setOutput, summary, triggerOf, writeJson } from './lib.ts';
 import { fakeFetch, readText, tempDir } from './test/helpers.ts';
 
 describe('env', () => {
@@ -161,6 +161,15 @@ describe('lines', () => {
   test('an empty string is no entries', () => {
     expect(lines('')).toEqual([]);
     expect(lines(' \n \n')).toEqual([]);
+  });
+});
+
+describe('triggerOf', () => {
+  test('only the schedule event counts as scheduled; every other event is a run started by hand', () => {
+    expect(triggerOf('schedule')).toBe('schedule');
+    expect(triggerOf('workflow_dispatch')).toBe('manual');
+    expect(triggerOf('workflow_call')).toBe('manual');
+    expect(triggerOf('')).toBe('manual');
   });
 });
 

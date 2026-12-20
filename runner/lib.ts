@@ -1,6 +1,7 @@
 // Small helpers shared by the runner scripts. No dependencies.
 
 import fs from 'node:fs';
+import type { RunRecord } from './types.ts';
 
 export function env(name: string, fallback?: string): string {
   const value = process.env[name] ?? fallback;
@@ -59,6 +60,11 @@ export function readJson<T>(file: string): T {
 
 export function writeJson(file: string, value: unknown): void {
   fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+/** How a run was started, from the event name Actions gives (`github.event_name`). Anything but the schedule counts as by hand. */
+export function triggerOf(eventName: string): RunRecord['trigger'] {
+  return eventName === 'schedule' ? 'schedule' : 'manual';
 }
 
 /** Appends key=value lines to the file GitHub Actions reads step outputs from. */

@@ -7,9 +7,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { COMMIT_EMAIL, COMMIT_NAME, LABEL, env, github, lines, readJson, writeJson } from './lib.ts';
+import { COMMIT_EMAIL, COMMIT_NAME, LABEL, env, github, lines, readJson, summary, triggerOf, writeJson } from './lib.ts';
 import { blocked } from './guard.ts';
-import { issueComment, pullRequestBody } from './render.ts';
+import { NO_REPORT, issueComment, pullRequestBody } from './render.ts';
 import type { RunRecord } from './types.ts';
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
@@ -40,7 +40,7 @@ export function fallbackRecord(input: { repo: string; number: number; title: str
     schema: 1,
     repo: input.repo,
     issue: { number: input.number, title: input.title },
-    trigger: input.trigger === 'schedule' ? 'schedule' : 'manual',
+    trigger: triggerOf(input.trigger),
     startedAt: input.startedAt,
     finishedAt: new Date().toISOString(),
     runUrl: input.runUrl,
@@ -64,7 +64,7 @@ export async function main() {
   const record: RunRecord = fs.existsSync(recordFile)
     ? readJson<RunRecord>(recordFile)
     : fallbackRecord({ repo, number, title: env('ISSUE_TITLE'), trigger: env('TRIGGER'), startedAt: env('STARTED_AT', new Date().toISOString()), runUrl: env('RUN_URL') });
-  const report = fs.existsSync(reportFile) ? fs.readFileSync(reportFile, 'utf8') : '_The agent did not produce a report._';
+  const report = fs.existsSync(reportFile) ? fs.readFileSync(reportFile, 'utf8') : NO_REPORT;
 
   let pullRequestUrl: string | null = null;
   const hasPatch = fs.existsSync(patchFile) && fs.statSync(patchFile).size > 0;
@@ -123,9 +123,7 @@ export async function main() {
   await github(`/repos/${repo}/issues/${number}/labels/${LABEL}`, { method: 'DELETE' }).catch(() => {});
 
   writeJson(recordFile, record);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### #${number}: ${record.outcome}\n\n${pullRequestUrl ?? 'No pull request.'}\n`);
-  }
+  summary(`### #${number}: ${record.outcome}\n\n${pullRequestUrl ?? 'No pull request.'}\n`);
 }
 
 if (import.meta.main) {

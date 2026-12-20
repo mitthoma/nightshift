@@ -4,6 +4,9 @@
 import { RECORD_CLOSE, RECORD_OPEN } from './lib.ts';
 import type { LoggedRun, RunRecord } from './types.ts';
 
+/** Stands in for the agent's report when it wrote none. */
+export const NO_REPORT = '_The agent did not produce a report._';
+
 const money = (n: number | null) => (n === null ? 'not reported' : `$${n.toFixed(2)}`);
 const minutes = (r: RunRecord) => Math.max(1, Math.round((Date.parse(r.finishedAt) - Date.parse(r.startedAt)) / 60000));
 
