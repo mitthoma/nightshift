@@ -19,7 +19,7 @@
     "constructs": "^10.4.2"
   },
   "devDependencies": {
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "aws-cdk": "^2.1000.0",
     "typescript": "^7.1.2",
