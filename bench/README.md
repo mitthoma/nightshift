@@ -83,11 +83,15 @@ Small runs make wide intervals, and the report prints the interval.
 
 Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the Anthropic account, so `run.ts` refuses to start without `--spend-limit`. Each attempt gets its own cap (`--attempt-budget`, passed to Claude Code as `--max-budget-usd`), and the runner stops starting attempts once what it has spent plus the next attempt's cap would pass the limit. The limit holds even if every attempt burns its whole cap. `--dry-run` prints the worst case and starts nothing.
 
+Real runs happen in GitHub Actions, in [`.github/workflows/bench.yml`](../.github/workflows/bench.yml), started by hand. It uses the same short-lived token trade as the nightly runs, so there is no stored key, and it refuses any limit over `CEILING_USD` in that file (5 dollars today). Graded results land on a `bench-results/...` branch; moving them to main is a pull request like anything else.
+
+The limit trusts the cost Claude Code reports for each attempt, which it works out from list prices. A spend limit on the Anthropic workspace itself is the second fence, and it doesn't trust anything here.
+
 ## What isn't done
 
 - **50 more candidates need their repo's npm packages installed** (platform needs `pg`, grounded needs transformers.js and jest, and everything after the move to vitest needs vitest). The suite today is the 30 tasks whose tests need nothing but Node, which is why platform and grounded have none. `--install` turns installs on, cached by lockfile.
 - **No person has read a task yet.**
-- **No real agent has run yet.** That waits on a spend limit.
+- **No real agent has run yet.** The first pass is Claude Haiku 5.5, 30 tasks, 3 tries each, under 5 dollars.
 - Platform's tests need Postgres; the harness starts a throwaway one from the local binaries when a task needs it. It's tested by hand, not in CI, since no current task needs it.
 
 ## Running it
