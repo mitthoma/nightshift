@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { idleSummary, refusal, spentThisMonth, type Issue } from './pick.ts';
-import { buildPrompt, parseChecks } from './prompt.ts';
+import { buildPrompt } from './prompt.ts';
+import { lines } from './lib.ts';
 import { addedLines, countEscapeHatches, countTodos, dependenciesAdded, duplicateBlocks, parseNumstat } from './ledger.ts';
 import { blocked } from './guard.ts';
 import { decideOutcome } from './record.ts';
@@ -79,7 +80,7 @@ test('a night with nothing to pick says why, in the job summary', () => {
 // --- the prompt ---------------------------------------------------------------
 
 test('the prompt carries the issue, the checks and the no-commit rule', () => {
-  const prompt = buildPrompt({ repo: 'a/b', number: 7, title: 'Add a thing', body: 'Details here.' }, parseChecks('npm test\n\n npm run build \n'));
+  const prompt = buildPrompt({ repo: 'a/b', number: 7, title: 'Add a thing', body: 'Details here.' }, lines('npm test\n\n npm run build \n'));
   expect(prompt).toMatch(/issue #7/);
   expect(prompt).toMatch(/<issue>\n# Add a thing\n\nDetails here\.\n<\/issue>/);
   expect(prompt).toMatch(/- npm test\n- npm run build/);

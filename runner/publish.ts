@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { COMMIT_EMAIL, COMMIT_NAME, env, github, readJson, writeJson } from './lib.ts';
+import { COMMIT_EMAIL, COMMIT_NAME, env, github, lines, readJson, writeJson } from './lib.ts';
 import { blocked } from './guard.ts';
 import { LABEL } from './pick.ts';
 import { issueComment, pullRequestBody } from './render.ts';
@@ -72,7 +72,7 @@ export async function main() {
 
   if (hasPatch && (record.outcome === 'pr_opened' || record.outcome === 'pr_opened_checks_failed' || record.outcome === 'blocked_paths')) {
     // Do not take the agent job's word for which paths changed. Ask git.
-    const violations = blocked(touchedPaths(patchFile), env('PROTECTED_PATHS', '').split('\n'));
+    const violations = blocked(touchedPaths(patchFile), lines(env('PROTECTED_PATHS', '')));
 
     if (violations.length > 0) {
       record.outcome = 'blocked_paths';

@@ -3,7 +3,7 @@
 
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { env, readJson, writeJson } from './lib.ts';
+import { env, lines, readJson, writeJson } from './lib.ts';
 import { blocked } from './guard.ts';
 import type { Check, Ledger, Outcome, RunRecord } from './types.ts';
 
@@ -48,7 +48,7 @@ export function main(): RunRecord {
     : [];
   const checks = fs.existsSync(env('CHECKS_FILE')) ? readJson<Check[]>(env('CHECKS_FILE')) : [];
   const ledger = fs.existsSync(env('LEDGER_FILE')) ? readJson<Ledger>(env('LEDGER_FILE')) : null;
-  const blockedPaths = blocked(changed, env('PROTECTED_PATHS', '').split('\n'));
+  const blockedPaths = blocked(changed, lines(env('PROTECTED_PATHS', '')));
 
   let version = 'unknown';
   try {

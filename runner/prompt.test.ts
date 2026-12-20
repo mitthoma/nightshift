@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
-import { buildPrompt, main, parseChecks } from './prompt.ts';
+import { buildPrompt, main } from './prompt.ts';
 import { readText, tempDir } from './test/helpers.ts';
 
 const task = { repo: 'mitthoma/demo', number: 7, title: 'Add a thing', body: 'Details here.' };
@@ -38,17 +38,6 @@ describe('buildPrompt', () => {
 
   test('with no checks, the list is empty rather than missing', () => {
     expect(buildPrompt(task, [])).toContain('Before you finish, run each of these and fix what they report:\n\n\nEnd with a short report');
-  });
-});
-
-describe('parseChecks', () => {
-  test('one command per line, trimmed, with blank and Windows line endings dropped', () => {
-    expect(parseChecks('npm run lint\r\n  npm test  \r\n\r\n\nnpm run build')).toEqual(['npm run lint', 'npm test', 'npm run build']);
-  });
-
-  test('an empty string is no checks', () => {
-    expect(parseChecks('')).toEqual([]);
-    expect(parseChecks(' \n \n')).toEqual([]);
   });
 });
 

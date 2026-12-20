@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
-import { COMMIT_EMAIL, COMMIT_NAME, RECORD_CLOSE, RECORD_OPEN, apiBase, env, github, githubAll, readJson, setOutput, summary, writeJson } from './lib.ts';
+import { COMMIT_EMAIL, COMMIT_NAME, RECORD_CLOSE, RECORD_OPEN, apiBase, env, github, githubAll, lines, readJson, setOutput, summary, writeJson } from './lib.ts';
 import { fakeFetch, readText, tempDir } from './test/helpers.ts';
 
 describe('env', () => {
@@ -150,6 +150,17 @@ describe('githubAll', () => {
   test('an error on a later page is not swallowed', async () => {
     fakeFetch({ 'GET /items': (call) => (call.url.searchParams.get('page') === '1' ? { json: Array(100).fill({}) } : { status: 502, text: 'bad gateway' }) });
     await expect(githubAll('/items')).rejects.toThrow(/answered 502: bad gateway/);
+  });
+});
+
+describe('lines', () => {
+  test('one entry per line, trimmed, with blank and Windows line endings dropped', () => {
+    expect(lines('npm run lint\r\n  npm test  \r\n\r\n\nnpm run build')).toEqual(['npm run lint', 'npm test', 'npm run build']);
+  });
+
+  test('an empty string is no entries', () => {
+    expect(lines('')).toEqual([]);
+    expect(lines(' \n \n')).toEqual([]);
   });
 });
 

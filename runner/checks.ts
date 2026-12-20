@@ -2,8 +2,7 @@
 // credential in the environment, and records which ones passed.
 
 import { spawnSync } from 'node:child_process';
-import { env, writeJson } from './lib.ts';
-import { parseChecks } from './prompt.ts';
+import { env, lines, writeJson } from './lib.ts';
 import type { Check } from './types.ts';
 
 /** Runs each command in a shell, one after another, and records whether it passed. */
@@ -22,7 +21,7 @@ export function runChecks(commands: string[]): Check[] {
 }
 
 export function main(): Check[] {
-  const results = runChecks(parseChecks(env('CHECKS')));
+  const results = runChecks(lines(env('CHECKS')));
   writeJson(env('CHECKS_FILE'), results);
   return results;
 }

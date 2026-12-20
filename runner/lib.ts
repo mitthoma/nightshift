@@ -48,6 +48,11 @@ export async function githubAll<T>(path: string, token?: string): Promise<T[]> {
   return out;
 }
 
+/** The non-blank lines of a multi-line setting, trimmed. Workflow inputs such as `checks` and `protected_paths` come in this shape. */
+export function lines(text: string): string[] {
+  return text.split('\n').map((l) => l.trim()).filter(Boolean);
+}
+
 export function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(file, 'utf8')) as T;
 }
