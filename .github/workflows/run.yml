@@ -127,7 +127,7 @@ jobs:
           MONTHLY_CAP_USD: ${{ inputs.monthly_cap_usd }}
           LOG_URL: https://raw.githubusercontent.com/${{ env.NIGHTSHIFT_REPO }}/main/log/runs.json
         run: node "$RUNNER_TEMP/nightshift/runner/pick.ts"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.pick.outputs.number != ''
         with:
           name: task
@@ -289,7 +289,7 @@ jobs:
           STARTED_AT: ${{ steps.base.outputs.started }}
           MODEL: ${{ inputs.model }}
         run: node "$RUNNER_TEMP/nightshift/runner/record.ts"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: run
