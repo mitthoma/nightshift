@@ -3,8 +3,9 @@
 
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { env, readJson, writeJson } from './lib.ts';
+import { env, lines, readJson, triggerOf, writeJson } from './lib.ts';
 import { blocked } from './guard.ts';
+import { NO_REPORT } from './render.ts';
 import type { Check, Ledger, Outcome, RunRecord } from './types.ts';
 
 /** The fields of Claude Code's `--output-format json` result that we use. */
@@ -37,7 +38,7 @@ export function readAgentResult(file: string): AgentResult | null {
   }
 }
 
-if (import.meta.main) {
+export function main(): RunRecord {
   const task = readJson<{ repo: string; number: number; title: string }>(env('TASK_FILE'));
   const result = readAgentResult(env('AGENT_FILE'));
   const exitCode = Number(env('AGENT_EXIT', '1'));
@@ -48,7 +49,7 @@ if (import.meta.main) {
     : [];
   const checks = fs.existsSync(env('CHECKS_FILE')) ? readJson<Check[]>(env('CHECKS_FILE')) : [];
   const ledger = fs.existsSync(env('LEDGER_FILE')) ? readJson<Ledger>(env('LEDGER_FILE')) : null;
-  const blockedPaths = blocked(changed, env('PROTECTED_PATHS', '').split('\n'));
+  const blockedPaths = blocked(changed, lines(env('PROTECTED_PATHS', '')));
 
   let version = 'unknown';
   try {
@@ -61,7 +62,7 @@ if (import.meta.main) {
     schema: 1,
     repo: task.repo,
     issue: { number: task.number, title: task.title },
-    trigger: env('TRIGGER', 'workflow_dispatch') === 'schedule' ? 'schedule' : 'manual',
+    trigger: triggerOf(env('TRIGGER', 'workflow_dispatch')),
     startedAt: env('STARTED_AT'),
     finishedAt: new Date().toISOString(),
     runUrl: env('RUN_URL'),
@@ -82,6 +83,9 @@ if (import.meta.main) {
   };
 
   writeJson(env('RECORD_FILE'), record);
-  fs.writeFileSync(env('REPORT_FILE'), (result?.result ?? '').trim() || '_The agent did not produce a report._');
+  fs.writeFileSync(env('REPORT_FILE'), (result?.result ?? '').trim() || NO_REPORT);
   console.log(`Outcome: ${record.outcome}`);
+  return record;
 }
+
+if (import.meta.main) main();

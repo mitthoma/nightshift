@@ -2,10 +2,10 @@
 // writes is this repo's own log/runs.json and the scoreboard in the README.
 
 import fs from 'node:fs';
-import { github, githubAll, readJson, writeJson } from './lib.ts';
-import { LABEL, refusal, type Issue } from './pick.ts';
+import { COMMIT_NAME, LABEL, github, githubAll, readJson, writeJson } from './lib.ts';
+import { refusal } from './pick.ts';
 import { queueText, recordFromComment, scoreboard, type Queued } from './render.ts';
-import type { LoggedRun, RunRecord } from './types.ts';
+import type { Issue, LoggedRun, RunRecord } from './types.ts';
 
 /** The account GitHub Actions posts as when a workflow uses its own token. */
 const TRUSTED_AUTHOR = 'github-actions[bot]';
@@ -15,10 +15,10 @@ const END = '<!-- scoreboard:end -->';
 interface PullRequest { state: string; merged_at: string | null }
 interface Commit { commit: { author: { name: string } | null } }
 
-/** What became of a run's pull request. A commit by anyone but nightshift means a person had to step in. */
+/** What became of a run's pull request. A commit not signed as the agent (COMMIT_NAME) means a person had to step in. */
 export function classify(pr: PullRequest | null, commits: Commit[]): { status: LoggedRun['status']; humanCommits: number } {
   if (!pr) return { status: 'no_pull_request', humanCommits: 0 };
-  const humanCommits = commits.filter((c) => c.commit.author?.name !== 'nightshift').length;
+  const humanCommits = commits.filter((c) => c.commit.author?.name !== COMMIT_NAME).length;
   if (pr.merged_at) return { status: humanCommits === 0 ? 'merged_as_is' : 'merged_after_fixes', humanCommits };
   return { status: pr.state === 'open' ? 'open' : 'rejected', humanCommits };
 }
@@ -44,7 +44,7 @@ export function replaceScoreboard(readme: string, table: string): string {
   return `${readme.slice(0, start + START.length)}\n${table}\n${readme.slice(end)}`;
 }
 
-async function main() {
+export async function main() {
   const { targets } = readJson<{ targets: string[] }>('targets.json');
   const runs: LoggedRun[] = [];
   const queue: Queued[] = [];

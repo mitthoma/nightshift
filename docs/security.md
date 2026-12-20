@@ -19,7 +19,7 @@ It runs with an explicit list of allowed tools: read, search, edit, and the repo
 Authentication uses workload identity federation. GitHub signs a statement describing the job, and Anthropic exchanges it for a token that lasts minutes. The rule on Anthropic's side matches only the target repo's `main` branch. The agent's own commands are started without the variables needed to request another statement.
 
 **5. Some paths cannot be changed, whatever the agent was told.**
-The publish job reads the list of files from the patch itself, not from the agent job's report, and refuses to push if any is protected. By default that is `.github/` and the rules file. A target repo adds its own. For the tracker, that includes the scan results.
+The publish job reads the list of files from the patch itself, not from the agent job's report, and refuses to push if any is protected. By default that is `.github/` and the rules file. A target repo adds its own. For the tracker, that includes the scan results. A renamed file counts under its old name as well as its new one, so moving a protected file out of the way is refused too.
 
 **6. Spending is capped twice.**
 One run stops at a fixed budget. No run starts once the month's logged cost reaches the cap, and if the log cannot be read, nothing runs.
@@ -34,7 +34,7 @@ Outside bare mode, Claude Code runs hooks and tool servers that a repo's own con
 
 These are real, and listed so nobody has to find them.
 
-- **The checks run the agent's code.** `npm test` and `npm run build` execute whatever the agent wrote, in the same job the agent ran in. That job has no write access to GitHub, but an agent that set out to could tamper with the check results or with its own run record. Two things limit the damage: the publish job re-derives the list of changed files from the patch, and it starts the target's CI on the new branch as a second, separate run.
+- **The checks run the agent's code.** `npm test` and `npm run build` execute whatever the agent wrote, in the same job the agent ran in. That job has no write access to GitHub, but an agent that set out to could tamper with the check results or with its own run record. Three things limit the damage: the publish job re-derives the list of changed files from the patch, it starts the target's CI on the new branch as a second, separate run, and the scoreboard reads only the record the publish job appends last to the issue comment, so a record written into the agent's report cannot stand in for it.
 - **Allowed commands are scripts the agent can edit.** `npm run lint` runs whatever `package.json` says `lint` is, and the agent can edit `package.json`. So "only these commands" is a statement about what the agent is permitted to start, not about what can end up running. The patch shows any such edit, and a reviewer should treat a changed script as a red flag.
 - **The identity statement is on disk while the agent runs.** It is outside the repo checkout and expires in minutes, but a process that went looking could read it and, for a few minutes, call the model as this job.
 - **The owner's own issue text is trusted completely.** If the owner pastes an outsider's text into an issue, the agent will follow it.

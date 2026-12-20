@@ -4,6 +4,9 @@
 import { RECORD_CLOSE, RECORD_OPEN } from './lib.ts';
 import type { LoggedRun, RunRecord } from './types.ts';
 
+/** Stands in for the agent's report when it wrote none. */
+export const NO_REPORT = '_The agent did not produce a report._';
+
 const money = (n: number | null) => (n === null ? 'not reported' : `$${n.toFixed(2)}`);
 const minutes = (r: RunRecord) => Math.max(1, Math.round((Date.parse(r.finishedAt) - Date.parse(r.startedAt)) / 60000));
 
@@ -82,10 +85,15 @@ export function issueComment(record: RunRecord, report: string, pullRequestUrl: 
   return lines.join('\n');
 }
 
-/** Pulls the run record back out of a comment. Null if the comment holds none. */
+/**
+ * Pulls the run record back out of a comment. Null if the comment holds none.
+ * The record is always the last thing in the comment. The agent's report comes
+ * before it and is the agent's own text, so the last marker is the one read:
+ * a record written into the report cannot stand in for the real one.
+ */
 export function recordFromComment(body: string): RunRecord | null {
-  const start = body.indexOf(RECORD_OPEN);
-  const end = body.indexOf(RECORD_CLOSE);
+  const start = body.lastIndexOf(RECORD_OPEN);
+  const end = body.lastIndexOf(RECORD_CLOSE);
   if (start === -1 || end === -1 || end < start) return null;
   try {
     const record = JSON.parse(body.slice(start + RECORD_OPEN.length, end));

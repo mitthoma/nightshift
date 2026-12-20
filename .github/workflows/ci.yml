@@ -1,23 +1,91 @@
 name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  typecheck:
+    name: Typecheck
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
-      - run: npm test
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Runner and tests
+        run: npm run typecheck
+      - run: npm ci --no-audit --no-fund
+        working-directory: infra
+      - name: AWS stacks
+        run: npm run typecheck
+        working-directory: infra
+
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Vitest with coverage
+        run: npx vitest run --coverage --reporter=default --reporter=github-actions
+      - name: Coverage summary
+        if: always()
+        run: |
+          [ -f coverage/coverage-summary.json ] || exit 0
+          node -e 'const t = require("./coverage/coverage-summary.json").total; console.log(`::notice title=Coverage (runner)::lines ${t.lines.pct}%, statements ${t.statements.pct}%, functions ${t.functions.pct}%, branches ${t.branches.pct}%`)'
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Playwright
+        run: npx playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 14
 
   infra:
     name: AWS templates
@@ -27,11 +95,26 @@ jobs:
       run:
         working-directory: infra
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - run: npm test
+      - name: Vitest with coverage
+        run: npx vitest run --coverage --reporter=default --reporter=github-actions
+      - name: Coverage summary
+        if: always()
+        run: |
+          [ -f coverage/coverage-summary.json ] || exit 0
+          node -e 'const t = require("./coverage/coverage-summary.json").total; console.log(`::notice title=Coverage (infra)::lines ${t.lines.pct}%, statements ${t.statements.pct}%, functions ${t.functions.pct}%, branches ${t.branches.pct}%`)'
       # Builds both CloudFormation templates. Needs no AWS account.
       - run: npm run synth
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage-infra
+          path: infra/coverage/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -4,15 +4,35 @@
 // request for a person to review.
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { COMMIT_EMAIL, COMMIT_NAME, env, github, readJson, writeJson } from './lib.ts';
+import { COMMIT_EMAIL, COMMIT_NAME, LABEL, env, github, lines, readJson, summary, triggerOf, writeJson } from './lib.ts';
 import { blocked } from './guard.ts';
-import { LABEL } from './pick.ts';
-import { issueComment, pullRequestBody } from './render.ts';
+import { NO_REPORT, issueComment, pullRequestBody } from './render.ts';
 import type { RunRecord } from './types.ts';
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+
+/**
+ * Every path a patch touches, both sides of a rename included. Asks git, not
+ * the agent job: the patch is applied to a scratch index, never to the
+ * working tree. `git apply --numstat` is not enough here, because it lists
+ * only the new name of a renamed file, so moving a protected file away would
+ * not count as touching it.
+ */
+export function touchedPaths(patchFile: string): string[] {
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'nightshift-index-'));
+  const withIndex = { ...process.env, GIT_INDEX_FILE: path.join(scratch, 'index') };
+  const run = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', env: withIndex, stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    run('read-tree', 'HEAD');
+    run('apply', '--cached', path.resolve(patchFile));
+    return run('diff', '--cached', '--name-only', '--no-renames', '-z', 'HEAD').split('\0').filter(Boolean);
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
+}
 
 /** A record for the case where the agent job died before it could write one. */
 export function fallbackRecord(input: { repo: string; number: number; title: string; trigger: string; startedAt: string; runUrl: string }): RunRecord {
@@ -20,7 +40,7 @@ export function fallbackRecord(input: { repo: string; number: number; title: str
     schema: 1,
     repo: input.repo,
     issue: { number: input.number, title: input.title },
-    trigger: input.trigger === 'schedule' ? 'schedule' : 'manual',
+    trigger: triggerOf(input.trigger),
     startedAt: input.startedAt,
     finishedAt: new Date().toISOString(),
     runUrl: input.runUrl,
@@ -33,7 +53,7 @@ export function fallbackRecord(input: { repo: string; number: number; title: str
   };
 }
 
-async function main() {
+export async function main() {
   const repo = env('REPO');
   const dir = env('RUN_DIR');
   const number = Number(env('ISSUE_NUMBER'));
@@ -44,15 +64,14 @@ async function main() {
   const record: RunRecord = fs.existsSync(recordFile)
     ? readJson<RunRecord>(recordFile)
     : fallbackRecord({ repo, number, title: env('ISSUE_TITLE'), trigger: env('TRIGGER'), startedAt: env('STARTED_AT', new Date().toISOString()), runUrl: env('RUN_URL') });
-  const report = fs.existsSync(reportFile) ? fs.readFileSync(reportFile, 'utf8') : '_The agent did not produce a report._';
+  const report = fs.existsSync(reportFile) ? fs.readFileSync(reportFile, 'utf8') : NO_REPORT;
 
   let pullRequestUrl: string | null = null;
   const hasPatch = fs.existsSync(patchFile) && fs.statSync(patchFile).size > 0;
 
   if (hasPatch && (record.outcome === 'pr_opened' || record.outcome === 'pr_opened_checks_failed' || record.outcome === 'blocked_paths')) {
     // Do not take the agent job's word for which paths changed. Ask git.
-    const touched = git('apply', '--numstat', patchFile).split('\n').filter(Boolean).map((l) => l.split('\t').slice(2).join('\t'));
-    const violations = blocked(touched, env('PROTECTED_PATHS', '').split('\n'));
+    const violations = blocked(touchedPaths(patchFile), lines(env('PROTECTED_PATHS', '')));
 
     if (violations.length > 0) {
       record.outcome = 'blocked_paths';
@@ -104,9 +123,7 @@ async function main() {
   await github(`/repos/${repo}/issues/${number}/labels/${LABEL}`, { method: 'DELETE' }).catch(() => {});
 
   writeJson(recordFile, record);
-  if (process.env.GITHUB_STEP_SUMMARY) {
-    fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### #${number}: ${record.outcome}\n\n${pullRequestUrl ?? 'No pull request.'}\n`);
-  }
+  summary(`### #${number}: ${record.outcome}\n\n${pullRequestUrl ?? 'No pull request.'}\n`);
 }
 
 if (import.meta.main) {

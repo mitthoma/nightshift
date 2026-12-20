@@ -1,7 +1,7 @@
 // Turns the chosen issue into the text the agent is given.
 
 import fs from 'node:fs';
-import { env, readJson } from './lib.ts';
+import { env, lines, readJson } from './lib.ts';
 
 export interface Task {
   repo: string;
@@ -41,12 +41,10 @@ ${task.body}
 `;
 }
 
-export function parseChecks(text: string): string[] {
-  return text.split('\n').map((l) => l.trim()).filter(Boolean);
-}
-
-if (import.meta.main) {
+export function main(): void {
   const task = readJson<Task>(env('TASK_FILE'));
-  fs.writeFileSync(env('PROMPT_FILE'), buildPrompt(task, parseChecks(env('CHECKS'))));
+  fs.writeFileSync(env('PROMPT_FILE'), buildPrompt(task, lines(env('CHECKS'))));
   console.log(`Wrote the prompt for #${task.number}.`);
 }
+
+if (import.meta.main) main();

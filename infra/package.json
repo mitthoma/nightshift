@@ -3,9 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "test": "node --test \"test/*.test.ts\" \"lambda/*.test.mjs\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json",
     "synth": "node app.ts",
     "deploy": "cdk deploy"
   },
@@ -14,6 +19,10 @@
     "constructs": "^10.4.2"
   },
   "devDependencies": {
-    "aws-cdk": "^2.1000.0"
+    "@types/node": "^24.19.5",
+    "@vitest/coverage-v8": "^5.1.2",
+    "aws-cdk": "^2.1000.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

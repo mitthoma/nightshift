@@ -1,3 +1,16 @@
+// Shapes shared by the runner scripts.
+
+/** The fields of a GitHub issue that pick.ts and collect.ts read. */
+export interface Issue {
+  number: number;
+  title: string;
+  body: string | null;
+  state: string;
+  user: { login: string } | null;
+  labels: Array<{ name: string } | string>;
+  pull_request?: unknown;
+}
+
 // The shape of one run, as it is stored in log/runs.json and in the issue comment.
 
 export type Outcome =
