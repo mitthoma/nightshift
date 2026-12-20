@@ -8,10 +8,19 @@ export function env(name: string, fallback?: string): string {
   return value;
 }
 
+/**
+ * Where the GitHub REST API lives. Actions sets GITHUB_API_URL on every runner
+ * (https://api.github.com on github.com), and the end-to-end tests point it at
+ * a local fake.
+ */
+export function apiBase(): string {
+  return (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, '');
+}
+
 /** Calls the GitHub REST API. Throws on any non-2xx answer. */
 export async function github<T>(path: string, init: { method?: string; body?: unknown; token?: string } = {}): Promise<T> {
   const token = init.token ?? process.env.GH_TOKEN;
-  const response = await fetch(`https://api.github.com${path}`, {
+  const response = await fetch(`${apiBase()}${path}`, {
     method: init.method ?? 'GET',
     headers: {
       Accept: 'application/vnd.github+json',

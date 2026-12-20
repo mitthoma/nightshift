@@ -37,7 +37,7 @@ export function readAgentResult(file: string): AgentResult | null {
   }
 }
 
-if (import.meta.main) {
+export function main(): RunRecord {
   const task = readJson<{ repo: string; number: number; title: string }>(env('TASK_FILE'));
   const result = readAgentResult(env('AGENT_FILE'));
   const exitCode = Number(env('AGENT_EXIT', '1'));
@@ -84,4 +84,7 @@ if (import.meta.main) {
   writeJson(env('RECORD_FILE'), record);
   fs.writeFileSync(env('REPORT_FILE'), (result?.result ?? '').trim() || '_The agent did not produce a report._');
   console.log(`Outcome: ${record.outcome}`);
+  return record;
 }
+
+if (import.meta.main) main();

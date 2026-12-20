@@ -53,7 +53,7 @@ export function spentThisMonth(runs: Array<{ startedAt: string; agent: { costUsd
   return runs.filter((r) => r.startedAt.startsWith(month)).reduce((sum, r) => sum + (r.agent.costUsd ?? 0), 0);
 }
 
-async function main() {
+export async function main() {
   const repo = env('REPO');
   const owner = env('OWNER');
   const wanted = (process.env.ISSUE ?? '').trim();
@@ -65,7 +65,7 @@ async function main() {
       const response = await fetch(process.env.LOG_URL);
       // An error page is not an empty log. Reading it as one would count the month from zero.
       if (!response.ok) throw new Error(`the log answered ${response.status}`);
-      const runs = await response.json();
+      const runs = (await response.json()) as Parameters<typeof spentThisMonth>[0];
       const spent = spentThisMonth(runs, new Date());
       console.log(`Spent this month: $${spent.toFixed(2)} of a $${cap.toFixed(2)} cap.`);
       if (spent >= cap) {

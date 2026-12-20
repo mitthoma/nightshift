@@ -45,8 +45,10 @@ export function parseChecks(text: string): string[] {
   return text.split('\n').map((l) => l.trim()).filter(Boolean);
 }
 
-if (import.meta.main) {
+export function main(): void {
   const task = readJson<Task>(env('TASK_FILE'));
   fs.writeFileSync(env('PROMPT_FILE'), buildPrompt(task, parseChecks(env('CHECKS'))));
   console.log(`Wrote the prompt for #${task.number}.`);
 }
+
+if (import.meta.main) main();

@@ -44,7 +44,7 @@ export function replaceScoreboard(readme: string, table: string): string {
   return `${readme.slice(0, start + START.length)}\n${table}\n${readme.slice(end)}`;
 }
 
-async function main() {
+export async function main() {
   const { targets } = readJson<{ targets: string[] }>('targets.json');
   const runs: LoggedRun[] = [];
   const queue: Queued[] = [];

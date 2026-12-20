@@ -116,8 +116,11 @@ export function measure(): Ledger {
   };
 }
 
-if (import.meta.main) {
+export function main(): Ledger {
   const ledger = measure();
   console.log(ledger);
   writeJson(env('LEDGER_FILE'), ledger);
+  return ledger;
 }
+
+if (import.meta.main) main();
