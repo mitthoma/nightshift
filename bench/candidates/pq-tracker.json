@@ -1,0 +1,1406 @@
+{
+  "candidates": [
+    {
+      "id": "pq-tracker-62dfc73",
+      "repo": "mitthoma/pq-tracker",
+      "base": "4848fa470c447e66457babb460d75937bed38bf0",
+      "fix": "62dfc731718a1c750c7f62479be32b7185d8a788",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr1",
+      "title": "Scanner: retry a hybrid attempt that failed without a TLS alert",
+      "statement": "# Scanner: retry a hybrid attempt that failed without a TLS alert\n\nA timeout or reset on one attempt could put an organization in the\n\"classical only\" column by accident. A TLS alert is the server saying no\nand is taken at face value; anything else gets one more try.\n\nAlso records how the first hybrid attempt failed, so a \"classical only\"\nresult can be told apart: refused, or never answered.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/probe.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/probe.ts",
+        "src/lib/data.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 26,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-05T12:27:03-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr5",
+      "repo": "mitthoma/pq-tracker",
+      "base": "a3f66ed6f8dd88d4afe4ce1b79015ed15e19ffdc",
+      "fix": "06e2622db18107d1f59e97c961bb190801266742",
+      "pr": 5,
+      "issue": 4,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr5",
+      "title": "Accept a pasted URL where a hostname is expected",
+      "statement": "# Accept a pasted URL where a hostname is expected\n\n### What\n\nLet `node scanner/scan.ts --host` accept what people actually paste: a full URL, a hostname with a path, or a hostname with stray spaces or capitals. Turn each into a bare hostname before scanning, and refuse input that cannot be one.\n\nAdd a function `normalizeHost(input: string): string | null` in a new file `scanner/host.ts` and use it in `scanner/scan.ts` for every value after `--host`.\n\nRules for `normalizeHost`:\n\n- Trim whitespace and lowercase the result.\n- Strip a leading `http://` or `https://`, and anything from the first `/`, `?` or `#` onward.\n- Strip a trailing dot.\n- Strip a `:443` port. Any other port makes the input invalid, because the scanner only connects to 443.\n- Return `null` for anything that is not a valid public hostname afterwards: empty input, a name with no dot, an IP address (v4 or v6), characters outside letters, digits, hyphens and dots, a label that starts or ends with a hyphen, a label longer than 63 characters, or a total length over 253.\n\nWhen a value is invalid, `scan.ts --host` prints one line for it in the same shape as its other output, with the status `invalid` and the original input, then carries on with the remaining values.\n\n### Why\n\nSomeone checking a site copies the address bar. Today that produces `unreachable ... ENOTFOUND`, which reads as a problem with the site. This function will also be the input check for the planned \"check your own domain\" feature, so it needs to be strict now.\n\n### Done when\n\n- [ ] `scanner/host.ts` exports `normalizeHost` with the rules above\n- [ ] `scanner/host.test.ts` covers each rule, including: `https://Example.com/path?q=1` → `example.com`, ` example.com. ` → `example.com`, `example.com:443` → `example.com`, and `null` for `example.com:8443`, `localhost`, `10.0.0.1`, `[::1]`, `exa mple.com`, `-bad.com`, and an empty string\n- [ ] `npm test` runs both test files (update the `test` script in `package.json`)\n- [ ] `node scanner/scan.ts --host https://example.invalid/x not_a_host` prints an `unreachable` line for `example.invalid` and an `invalid` line for `not_a_host`\n- [ ] `npm run lint`, `npm test`, `npm run build` and `npm run typecheck` pass\n\n### Out of scope\n\n- No change to `scanner/probe.ts`, to the daily scan, or to anything under `src/`\n- No new dependencies\n- No network calls in tests\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/host.ts`: `export function normalizeHost(input: string): string | null`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "scanner/host.test.ts",
+        "scanner/probe.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "package.json",
+        "scanner/host.ts",
+        "scanner/scan.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/host.ts",
+          "name": "normalizeHost",
+          "declaration": "export function normalizeHost(input: string): string | null"
+        }
+      ],
+      "size": {
+        "sourceLines": 45,
+        "sourceFiles": 3,
+        "testFiles": 2,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-05T14:19:57-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-8219925",
+      "repo": "mitthoma/pq-tracker",
+      "base": "06e2622db18107d1f59e97c961bb190801266742",
+      "fix": "8219925f87a8f4578bad8e7de576c54ea89e238e",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr8",
+      "title": "Add /explained, and cite a source for every outside fact",
+      "statement": "# Add /explained, and cite a source for every outside fact\n\nA new page explains post-quantum key exchange in five steps with an\nanimated diagram, a lattice you can click on, and separate advice for\npeople who use the internet, run a business or write software.\n\nEvery claim about the outside world now carries a numbered footnote to a\nprimary source, on /explained, the home page and /method. The sources\nlive in src/lib/sources.ts and a test fails if a page cites one it does\nnot list, or lists one it does not cite.\n\nChecking the sources changed some wording:\n- Home: the NSA advisory and the joint ONCD/NSA/CISA statement are two\n  documents. Only the joint statement mentions AI. The text now says so.\n- Method, README, package.json: the scanner needs Node 22.20+ or 24.5+,\n  not 22.18.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/app/explained/content.ts`: `export const EXPLAINED_SOURCES: SourceId[]`\n- `src/app/explained/content.ts`: `export const LATTICE_SOURCES: SourceId[]`\n- `src/app/explained/content.ts`: `export const MYTHS: Myth[]`\n- `src/app/explained/content.ts`: `export const STEPS: Step[]`\n- `src/app/explained/content.ts`: `export function lanes(stats: { holdouts: number; tls12: number }): Record<Who, Lane>`\n- `src/lib/sources.ts`: `export const SOURCES`\n- `src/lib/sources.ts`: `export function sourceNumber(order: readonly SourceId[], id: SourceId): number`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/lib/sources.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "package.json",
+        "src/app/Sources.tsx",
+        "src/app/explained/Explainer.tsx",
+        "src/app/explained/HandshakeScene.tsx",
+        "src/app/explained/LatticeToy.tsx",
+        "src/app/explained/content.ts",
+        "src/app/explained/page.tsx",
+        "src/app/globals.css",
+        "src/app/layout.tsx",
+        "src/app/method/page.tsx",
+        "src/app/page.tsx",
+        "src/app/sitemap.ts",
+        "src/lib/sources.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "EXPLAINED_SOURCES",
+          "declaration": "export const EXPLAINED_SOURCES: SourceId[]"
+        },
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "LATTICE_SOURCES",
+          "declaration": "export const LATTICE_SOURCES: SourceId[]"
+        },
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "MYTHS",
+          "declaration": "export const MYTHS: Myth[]"
+        },
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "STEPS",
+          "declaration": "export const STEPS: Step[]"
+        },
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "lanes",
+          "declaration": "export function lanes(stats: { holdouts: number; tls12: number }): Record<Who, Lane>"
+        },
+        {
+          "module": "src/lib/sources.ts",
+          "name": "SOURCES",
+          "declaration": "export const SOURCES"
+        },
+        {
+          "module": "src/lib/sources.ts",
+          "name": "sourceNumber",
+          "declaration": "export function sourceNumber(order: readonly SourceId[], id: SourceId): number"
+        }
+      ],
+      "size": {
+        "sourceLines": 1219,
+        "sourceFiles": 13,
+        "testFiles": 1,
+        "bucket": "XL"
+      },
+      "landedAt": "2026-12-05T14:32:56-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr7",
+      "repo": "mitthoma/pq-tracker",
+      "base": "06e2622db18107d1f59e97c961bb190801266742",
+      "fix": "d8b38fc17c7b6b2e19409d80ad277e217983f1cb",
+      "pr": 7,
+      "issue": 6,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr7",
+      "title": "Record when a site switches, so changes over time are kept",
+      "statement": "# Record when a site switches, so changes over time are kept\n\n### What\n\nRecord every time a tracked site switches between accepting post-quantum key exchange and not accepting it, so the site can later show \"who changed and when\".\n\nAdd `scanner/changes.ts` with:\n\n```ts\nexport interface Change {\n  date: string;      // ISO time of the scan that saw the new status\n  sector: string;\n  name: string;\n  host: string;\n  from: 'pq' | 'classical';\n  to: 'pq' | 'classical';\n}\n\nexport function settledStatus(row: { status: string; lastKnown?: string | null }): 'pq' | 'classical' | null;\nexport function diffScans(previous: Row[], current: Row[], date: string): Change[];\nexport function carryLastKnown(previous: Row[], current: Row[]): Row[];\n```\n\nRules:\n\n- A site's **settled status** is its `status` when that is `pq` or `classical`. When its `status` is `unreachable`, it is the row's `lastKnown` value if that is `pq` or `classical`, otherwise `null`.\n- `diffScans` matches rows by `host`. It returns one `Change` for each host whose settled status in `previous` and in `current` are both non-null and differ. Hosts that appear in only one of the two scans produce nothing. The result is ordered as in `current`.\n- A site that is unreachable for a scan has not changed. `unreachable` never appears as `from` or `to`.\n- `carryLastKnown` returns `current` with a `lastKnown` field set on every row whose `status` is `unreachable`: the matching previous row's settled status, or `null` if there is none. Rows that are not unreachable must not have a `lastKnown` field. It must not modify its arguments.\n\nThen in `scanner/scan.ts`, for a full scan that is not `--dry`:\n\n1. Before writing, read the existing `data/latest.json` results as `previous`. If the file has no results, treat it as an empty list.\n2. Pass the new rows through `carryLastKnown(previous, rows)` and write that as the results in `data/latest.json`.\n3. Append `diffScans(previous, thoseRows, scannedAt)` to `data/changes.json`, newest last. Create the file as `[]` if it does not exist. Keep at most the newest 1,000 entries.\n4. Print one line per change to the log, for example `changed     github.com  classical -> pq`, and `No site changed.` when there are none.\n\nAdd `data/changes.json` to the repo containing `[]`.\n\n### Why\n\nToday each scan overwrites the last, so the day a bank or a registry turns this on leaves no trace. This file is the record nobody can rebuild later. The page that displays it is a separate task.\n\n### Done when\n\n- [ ] `scanner/changes.ts` exports the three functions above, typed, with no dependencies\n- [ ] `scanner/changes.test.ts` covers: a switch in each direction; no change; a host missing from either scan; `pq -> unreachable -> pq` produces nothing across the two diffs; `pq -> unreachable -> classical` produces exactly one change, on the second diff, with `from: 'pq'`; a site unreachable in both scans with no `lastKnown`; and that `carryLastKnown` leaves its inputs untouched and adds no `lastKnown` to reachable rows\n- [ ] `scan.ts` does steps 1 to 4, and `--dry` and `--host` runs write nothing new\n- [ ] The `test` script in `package.json` runs the new test file as well\n- [ ] `src/lib/data.ts` accepts the optional `lastKnown` field on a row without type errors\n- [ ] `npm run lint`, `npm test`, `npm run build` and `npm run typecheck` pass\n\n### Out of scope\n\n- Nothing under `src/` except the one type change in `src/lib/data.ts`\n- Do not edit `data/latest.json` or `data/history.json`\n- No new dependencies, no network calls in tests\n- Do not change how `status` itself is decided in `scanner/probe.ts`\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/changes.ts`: `export function carryLastKnown<T extends Row>(previous: Row[], current: T[]): T[]`\n- `scanner/changes.ts`: `export function diffScans(previous: Row[], current: Row[], date: string): Change[]`\n- `scanner/changes.ts`: `export function settledStatus(row: { status: string; lastKnown?: string | null }): Settled | null`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "scanner/changes.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "data/changes.json",
+        "package.json",
+        "scanner/changes.ts",
+        "scanner/scan.ts",
+        "src/lib/data.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/changes.ts",
+          "name": "carryLastKnown",
+          "declaration": "export function carryLastKnown<T extends Row>(previous: Row[], current: T[]): T[]"
+        },
+        {
+          "module": "scanner/changes.ts",
+          "name": "diffScans",
+          "declaration": "export function diffScans(previous: Row[], current: Row[], date: string): Change[]"
+        },
+        {
+          "module": "scanner/changes.ts",
+          "name": "settledStatus",
+          "declaration": "export function settledStatus(row: { status: string; lastKnown?: string | null }): Settled | null"
+        }
+      ],
+      "size": {
+        "sourceLines": 104,
+        "sourceFiles": 5,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-05T14:39:39-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr8",
+      "repo": "mitthoma/pq-tracker",
+      "base": "9094648063f90a1a024b1093a3752000646e31bb",
+      "fix": "88d3cda043b7ad5a04771e17c2d1b0d40d8de732",
+      "pr": 8,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr8",
+      "title": "Add /explained, and cite a source for every outside fact",
+      "statement": "# Add /explained, and cite a source for every outside fact\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/app/explained/content.ts`: `export const EXPLAINED_SOURCES: SourceId[]`\n- `src/app/explained/content.ts`: `export const LATTICE_SOURCES: SourceId[]`\n- `src/app/explained/content.ts`: `export const MYTHS: Myth[]`\n- `src/app/explained/content.ts`: `export const STEPS: Step[]`\n- `src/app/explained/content.ts`: `export function lanes(stats: { holdouts: number; tls12: number }): Record<Who, Lane>`\n- `src/lib/sources.ts`: `export const SOURCES`\n- `src/lib/sources.ts`: `export function sourceNumber(order: readonly SourceId[], id: SourceId): number`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "src/lib/sources.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "AGENTS.md",
+        "README.md",
+        "package.json",
+        "src/app/Sources.tsx",
+        "src/app/explained/Explainer.tsx",
+        "src/app/explained/HandshakeScene.tsx",
+        "src/app/explained/LatticeToy.tsx",
+        "src/app/explained/content.ts",
+        "src/app/explained/page.tsx",
+        "src/app/globals.css",
+        "src/app/layout.tsx",
+        "src/app/method/page.tsx",
+        "src/app/page.tsx",
+        "src/app/sitemap.ts",
+        "src/lib/sources.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "EXPLAINED_SOURCES",
+          "declaration": "export const EXPLAINED_SOURCES: SourceId[]"
+        },
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "LATTICE_SOURCES",
+          "declaration": "export const LATTICE_SOURCES: SourceId[]"
+        },
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "MYTHS",
+          "declaration": "export const MYTHS: Myth[]"
+        },
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "STEPS",
+          "declaration": "export const STEPS: Step[]"
+        },
+        {
+          "module": "src/app/explained/content.ts",
+          "name": "lanes",
+          "declaration": "export function lanes(stats: { holdouts: number; tls12: number }): Record<Who, Lane>"
+        },
+        {
+          "module": "src/lib/sources.ts",
+          "name": "SOURCES",
+          "declaration": "export const SOURCES"
+        },
+        {
+          "module": "src/lib/sources.ts",
+          "name": "sourceNumber",
+          "declaration": "export function sourceNumber(order: readonly SourceId[], id: SourceId): number"
+        }
+      ],
+      "size": {
+        "sourceLines": 1219,
+        "sourceFiles": 13,
+        "testFiles": 1,
+        "bucket": "XL"
+      },
+      "landedAt": "2026-12-05T14:45:12-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-7411679",
+      "repo": "mitthoma/pq-tracker",
+      "base": "bfdd1893a9f228b1a0750ae82feda061c5614588",
+      "fix": "74116798a2cb0628abfcea7f4f1b50aef417995c",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr12",
+      "title": "Review #12: pin two prefix lengths and three behaviours, correct a comment",
+      "statement": "# Review #12: pin two prefix lengths and three behaviours, correct a comment\n\nThird-party review of the address module from #10 before merging. No\nbehaviour had to change. The two files are what the issue asked for:\nexactly the two functions and two types, node:net and node:dns only,\nand scan.ts, probe.ts and host.ts untouched. Nothing calls the module\nyet; the issue puts the caller out of scope. Every item under \"Done\nwhen\" in #10 is met.\n\nVerified\n\n- npm run lint, npm test, npm run build and npm run typecheck pass on\n  Node 26.3.1. npm test also passes on Node 24.17.0, the version CI\n  uses. 52 tests before this commit, 57 after.\n- Mutation testing: removed each of the 21 ranges one at a time, moved\n  18 prefix lengths by one, and broke resolvePublic in 12 ways. The\n  tests as written caught 45 of those 51 mutants. The six that passed\n  are listed below.\n- Fuzzed net.isIP against SocketAddress with about 420k strings on\n  Node 24 and 26. Every string isIP accepts also parses as a\n  SocketAddress, so BlockList.check never sees a string it cannot judge.\n- A zone suffix (fe80::1%eth0, ::1%lo0) is dropped before the address\n  is judged, so it cannot hide a loopback or link-local address.\n- BlockList matches an IPv4-mapped IPv6 address against an IPv4 rule\n  on its own, on both Node versions. The ::ffff: mirror rules are\n  therefore redundant. Left in: they can only refuse more, and they do\n  not depend on that behaviour staying.\n- Through the real dns.lookup on this machine: 127.1, 0x7f000001,\n  2130706433, 0, localhost, ::1 and ::ffff:7f00:1 are all refused, and\n  resolvePublic threw for none of 18 inputs tried. normalizeHost\n  already refuses every IP literal before any lookup happens.\n- On this machine (macOS), ::7f00:1 and ::127.0.0.1, which the issue\n  leaves public, do not reach a listener on 127.0.0.1 (EHOSTUNREACH).\n  0.0.0.0 does reach it, and is refused.\n\nChanged\n\n- Five tests. Four of them kill a mutant that passed every existing\n  test: 64:ff9b::/96 narrowed to /97 and ff00::/8 narrowed to /9 (no\n  test used the upper half of either range); the Array.isArray guard\n  in resolvePublic removed, which makes it throw on a non-array result;\n  and the family taken from the lookup's claim instead of the address.\n  The fifth pins the zone-suffix behaviour above, which the pull\n  request said was not checked.\n- The comment in the catch of isPublicAddress said that anything\n  BlockList cannot judge is refused. It is not: BlockList.check returns\n  false for an unparseable string, which this function would read as\n  public. The isIP check above it is what prevents that. The comment\n  now says so. No behaviour changed, so this has no test.\n\nTwo mutants still pass, by design: removing the ::ffff: mirror rules\n(native BlockList behaviour covers them) and making the catch return\ntrue (the branch is unreachable on Node 24 and 26).\n\nNot checked\n\n- Linux behaviour of IPv4-compatible (::a.b.c.d), 6to4 (2002::/16) and\n  Teredo (2001::/32) addresses, which the issue leaves public. So are\n  fec0::/10 and 64:ff9b:1::/48. Whether to add any of them is the\n  maintainer's call, not a defect in this change.\n- The default lookup against real DNS for a name a stranger controls.\n\nAlso noticed, not changed here: npm run lint does not reach scanner/.\nnext lint only looks in src/ and the Next.js directories, so a warning\nplaced under scanner/ is not reported by npm run lint but is by\nnext lint --dir scanner. Both files in this change are clean under the\nlatter. The pull_request-triggered CI and Scan runs for this branch\nare waiting for approval (action_required); the green CI run on the\npull request is the workflow_dispatch one.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/address.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/address.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 5,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-05T15:12:39-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr12",
+      "repo": "mitthoma/pq-tracker",
+      "base": "88d3cda043b7ad5a04771e17c2d1b0d40d8de732",
+      "fix": "663daeb753307b6f92338e161f739405e285ff14",
+      "pr": 12,
+      "issue": 10,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr12",
+      "title": "Refuse private and reserved addresses before the scanner connects",
+      "statement": "# Refuse private and reserved addresses before the scanner connects\n\n### What\n\nBefore the site can let a visitor check their own domain, the scanner needs a way to refuse to connect anywhere it should not: private networks, loopback, cloud metadata addresses, and names that point at them.\n\nAdd `scanner/address.ts` with:\n\n```ts\n/** True only for an IPv4 or IPv6 address on the public internet. Anything that is not an IP address is false. */\nexport function isPublicAddress(ip: string): boolean;\n\nexport type Lookup = (host: string) => Promise<Array<{ address: string; family: number }>>;\n\nexport type Resolved =\n  | { ok: true; address: string; family: 4 | 6 }\n  | { ok: false; reason: 'not_found' | 'not_public' };\n\n/** Looks a hostname up and returns one address that is safe to connect to, or says why not. */\nexport function resolvePublic(host: string, lookup?: Lookup): Promise<Resolved>;\n```\n\nRules for `isPublicAddress`:\n\n- Use `node:net` (`isIP`, `BlockList`). Do not hand-write address arithmetic.\n- Not public, IPv4: `0.0.0.0/8`, `10.0.0.0/8`, `100.64.0.0/10`, `127.0.0.0/8`, `169.254.0.0/16`, `172.16.0.0/12`, `192.0.0.0/24`, `192.0.2.0/24`, `192.168.0.0/16`, `198.18.0.0/15`, `198.51.100.0/24`, `203.0.113.0/24`, `224.0.0.0/4`, `240.0.0.0/4`.\n- Not public, IPv6: `::/128`, `::1/128`, `64:ff9b::/96`, `2001:db8::/32`, `fc00::/7`, `fe80::/10`, `ff00::/8`.\n- An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`, in either its dotted or its hex form) is judged by the IPv4 address inside it.\n- Everything else that `net.isIP` accepts is public.\n\nRules for `resolvePublic`:\n\n- The default `lookup` is `dns.promises.lookup(host, { all: true })` from `node:dns`. The parameter exists so tests never touch the network.\n- If the lookup throws, or returns no addresses: `{ ok: false, reason: 'not_found' }`.\n- If **any** returned address is not public: `{ ok: false, reason: 'not_public' }`. A name that resolves to a mix of public and private addresses is refused whole.\n- Otherwise return the first IPv4 address if there is one, else the first IPv6 address.\n- It must never throw.\n\n### Why\n\nThe check-your-own-domain feature makes this server open a connection to a name a stranger typed. Without this, that stranger can aim it at `localhost`, at an internal address, or at a hostname they control that resolves to one. The caller will connect to the returned `address` and send the hostname only as the TLS server name, so the name cannot be re-resolved to something else between the check and the connection. That caller is a separate task.\n\n### Done when\n\n- [ ] `scanner/address.ts` exports exactly the two functions and two types above, with no dependencies beyond Node built-ins\n- [ ] `scanner/address.test.ts` covers, for `isPublicAddress`: at least one address inside every range listed above, and the first address just outside the `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16` and `100.64.0.0/10` ranges on both sides; `169.254.169.254`; `::ffff:127.0.0.1` and `::ffff:7f00:1` as not public; `::ffff:8.8.8.8` as public; `8.8.8.8`, `1.1.1.1` and `2606:4700:4700::1111` as public; and `''`, `'example.com'`, `'1.2.3'`, `'999.1.1.1'` as not public\n- [ ] It covers, for `resolvePublic`, using a fake `lookup`: a lookup that throws; an empty result; one public IPv4; IPv6 listed before IPv4 (IPv4 is returned); IPv6 only; one private address among public ones (refused); and an IPv4-mapped loopback address (refused)\n- [ ] No test opens a network connection or performs a real DNS lookup\n- [ ] `npm test` runs the new tests. It picks up every `*.test.ts` under `scanner/` and `src/`, so do not edit `package.json`\n- [ ] `npm run lint`, `npm test`, `npm run build` and `npm run typecheck` pass\n\n### Out of scope\n\n- Do not change `scanner/probe.ts`, `scanner/scan.ts` or `scanner/host.ts`\n- No endpoint, no page, nothing under `src/`\n- No new dependencies\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/address.ts`: `export function isPublicAddress(ip: string): boolean`\n- `scanner/address.ts`: `export async function resolvePublic(host: string, lookup: Lookup = defaultLookup): Promise<Resolved>`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "scanner/address.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/address.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/address.ts",
+          "name": "isPublicAddress",
+          "declaration": "export function isPublicAddress(ip: string): boolean"
+        },
+        {
+          "module": "scanner/address.ts",
+          "name": "resolvePublic",
+          "declaration": "export async function resolvePublic(host: string, lookup: Lookup = defaultLookup): Promise<Resolved>"
+        }
+      ],
+      "size": {
+        "sourceLines": 93,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-05T15:25:35-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr14",
+      "repo": "mitthoma/pq-tracker",
+      "base": "b857d251bdef120384384840fe4603b3d0e593b9",
+      "fix": "aca4b4d74d3389228f1102fbc420071cbc0c105c",
+      "pr": 14,
+      "issue": 11,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr14",
+      "title": "Add an endpoint that checks one hostname a visitor supplies",
+      "statement": "# Add an endpoint that checks one hostname a visitor supplies\n\n**Do not start this until the address guard (`scanner/address.ts`) is merged.**\n\n### What\n\nAn endpoint that runs the scanner's check against one hostname a visitor supplies: `GET /api/check?host=example.com`.\n\nPut the logic in `src/lib/check.ts` as a function with its dependencies passed in, so it can be tested without a network:\n\n```ts\nexport interface CheckDeps {\n  resolve: (host: string) => Promise<Resolved>;                 // resolvePublic\n  probe: (target: Target) => Promise<ProbeResult>;              // probeHost\n  opensslVersion: string;                                       // process.versions.openssl\n  now: () => Date;\n}\n\nexport type CheckOutcome =\n  | { status: 200; body: { host: string; result: 'pq' | 'classical' | 'unreachable'; groups: string[]; protocol: string | null; refusal: string | null; checkedAt: string } }\n  | { status: 400; body: { error: 'invalid_host' | 'cannot_check' } }\n  | { status: 503; body: { error: 'scanner_unavailable' } };\n\nexport function check(input: string | null, deps: CheckDeps): Promise<CheckOutcome>;\n```\n\nSteps, in this order:\n\n1. If `opensslVersion` is older than 3.5.0, return 503 `scanner_unavailable`. An OpenSSL without ML-KEM would report every site as classical. It must never get as far as reporting a result.\n2. `normalizeHost(input)`. If it returns `null`, return 400 `invalid_host`.\n3. `resolve(host)`. If it is not ok, return 400 `cannot_check`, whatever the reason. Do not tell the caller whether a name resolved to a private address.\n4. `probe({ host: address, servername: host })`. Connect to the address from step 3, never to the name.\n5. Return 200 with the probe's `status` as `result`, plus `groups`, `protocol` and `refusal`. Do **not** include the probe's `error` string in the response.\n\nAdd `src/lib/limiter.ts`:\n\n```ts\nexport function createLimiter(options: { limit: number; windowMs: number; maxKeys: number; now?: () => number }): { take(key: string): boolean };\n```\n\n- `take` returns `true` at most `limit` times per key in any window of `windowMs`, then `false` until the window passes.\n- It never holds more than `maxKeys` keys. When full, it drops the key that has gone longest without a request.\n\nAdd `src/app/api/check/route.ts` as a thin wrapper:\n\n- `export const runtime = 'nodejs'`, `export const dynamic = 'force-dynamic'`, `export const maxDuration = 30`.\n- The caller's key is the first entry of the `x-forwarded-for` header, or `'unknown'`.\n- One limiter for the module: 10 requests per minute per key, 5,000 keys. Over the limit: 429 `{ \"error\": \"slow_down\" }` with a `Retry-After: 60` header.\n- No more than 8 checks in flight at once in one instance. Over that: 429, same body and header.\n- Every response carries `Cache-Control: no-store`.\n- Only `GET`.\n\n### Why\n\n\"Is my own site on the list?\" is the first thing a visitor asks, and the answer today is a terminal command. The in-process limiter is a courtesy, not the defense: the platform's own rate limiting is configured separately by the maintainer. The page that calls this endpoint is a separate task.\n\nAGENTS.md rule 7 forbids requests to third parties from the site. That rule is about tracking. This endpoint makes the same TLS handshake the scanner makes, to a host the visitor named, and is the intended exception.\n\n### Done when\n\n- [ ] `src/lib/check.test.ts` covers, with fake `resolve` and `probe`: OpenSSL `3.0.13` and `3.4.1` return 503 and call neither fake; `3.5.0` and `3.5.9` proceed; `null`, `''` and `'localhost'` return 400 `invalid_host` without calling `resolve`; `not_found` and `not_public` both return 400 `cannot_check` without calling `probe`; the probe is called with the resolved address as `host` and the hostname as `servername`; a pasted URL such as `https://Example.com/path` is checked as `example.com`; and a probe result with an `error` string produces a body with no `error` key\n- [ ] `src/lib/limiter.test.ts` covers, with a fake clock: the limit is enforced per key; a key is allowed again after the window; two keys do not affect each other; and the number of keys held never exceeds `maxKeys`\n- [ ] The route file contains no logic beyond reading the request, the two limits, calling `check`, and writing the response\n- [ ] `npm test` runs the new tests. It picks up every `*.test.ts` under `scanner/` and `src/`, so do not edit `package.json`\n- [ ] `npm run lint`, `npm test`, `npm run build` and `npm run typecheck` pass\n\n### Out of scope\n\n- No page, no form, no client code\n- Do not change anything under `scanner/` or `data/`\n- No new dependencies\n- No logging of the hostnames people check\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/check.ts`: `export async function check(input: string | null, deps: CheckDeps): Promise<CheckOutcome>`\n- `src/lib/limiter.ts`: `export function createLimiter(options: { limit: number; windowMs: number; maxKeys: number; now?: () => number; }): Limiter`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "src/lib/check.test.ts",
+        "src/lib/limiter.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/app/api/check/route.ts",
+        "src/lib/check.ts",
+        "src/lib/limiter.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/check.ts",
+          "name": "check",
+          "declaration": "export async function check(input: string | null, deps: CheckDeps): Promise<CheckOutcome>"
+        },
+        {
+          "module": "src/lib/limiter.ts",
+          "name": "createLimiter",
+          "declaration": "export function createLimiter(options: { limit: number; windowMs: number; maxKeys: number; now?: () => number; }): Limiter"
+        }
+      ],
+      "size": {
+        "sourceLines": 151,
+        "sourceFiles": 3,
+        "testFiles": 2,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-05T15:49:53-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr15",
+      "repo": "mitthoma/pq-tracker",
+      "base": "aca4b4d74d3389228f1102fbc420071cbc0c105c",
+      "fix": "0ece2ea8ca9e42e4f68225203d6a18301b63cbbf",
+      "pr": 15,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr15",
+      "title": "Do not publish a no that a second network contradicts",
+      "statement": "# Do not publish a no that a second network contradicts\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/disputed.ts`: `export function applyDisputes<T extends Scanned>(rows: T[], disputes: Dispute[]): Array<T & { disputed?: string }>`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "src/lib/disputed.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/nightshift.yml",
+        "AGENTS.md",
+        "data/disputed.json",
+        "src/app/Lattice3D.tsx",
+        "src/app/method/page.tsx",
+        "src/app/page.tsx",
+        "src/lib/data.ts",
+        "src/lib/disputed.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/disputed.ts",
+          "name": "applyDisputes",
+          "declaration": "export function applyDisputes<T extends Scanned>(rows: T[], disputes: Dispute[]): Array<T & { disputed?: string }>"
+        }
+      ],
+      "size": {
+        "sourceLines": 66,
+        "sourceFiles": 6,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-05T15:56:57-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr16",
+      "repo": "mitthoma/pq-tracker",
+      "base": "0ece2ea8ca9e42e4f68225203d6a18301b63cbbf",
+      "fix": "9f12605cce9d626a7696e90c8fd5f51cdb763a1b",
+      "pr": 16,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr16",
+      "title": "Let visitors check their own domain from the home page",
+      "statement": "# Let visitors check their own domain from the home page",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scanner/address.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/address.ts",
+        "src/app/CheckForm.tsx",
+        "src/app/api/check/route.ts",
+        "src/app/globals.css",
+        "src/app/page.tsx"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 117,
+        "sourceFiles": 5,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-05T16:07:04-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-bfdd189",
+      "repo": "mitthoma/pq-tracker",
+      "base": "88d3cda043b7ad5a04771e17c2d1b0d40d8de732",
+      "fix": "bfdd1893a9f228b1a0750ae82feda061c5614588",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr12",
+      "title": "Refuse private and reserved addresses before the scanner connects (#10)",
+      "statement": "# Refuse private and reserved addresses before the scanner connects (#10)\n\nWritten by a coding agent run by nightshift. Not yet reviewed by a person.\nRun: https://github.com/mitthoma/pq-tracker/actions/runs/47567438171\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/address.ts`: `export function isPublicAddress(ip: string): boolean`\n- `scanner/address.ts`: `export async function resolvePublic(host: string, lookup: Lookup = defaultLookup): Promise<Resolved>`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/address.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/address.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/address.ts",
+          "name": "isPublicAddress",
+          "declaration": "export function isPublicAddress(ip: string): boolean"
+        },
+        {
+          "module": "scanner/address.ts",
+          "name": "resolvePublic",
+          "declaration": "export async function resolvePublic(host: string, lookup: Lookup = defaultLookup): Promise<Resolved>"
+        }
+      ],
+      "size": {
+        "sourceLines": 90,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-05T20:49:50+00:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr21",
+      "repo": "mitthoma/pq-tracker",
+      "base": "4d91b2242439ea59541190fd9ef7d9f760a66231",
+      "fix": "16c71bc3556088525dc8bbca7ab1a7682ba7f629",
+      "pr": 21,
+      "issue": 19,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr21",
+      "title": "Record why each site said no in the daily history",
+      "statement": "# Record why each site said no in the daily history\n\n### What\n\nRecord, each day, how many sites said no for each reason, so the site can later show whether the holdouts are refusing or simply cannot.\n\nAdd `scanner/summary.ts` with:\n\n```ts\nexport type Reason = 'tls12' | 'refused' | 'dropped' | 'timeout' | 'other';\n\nexport function reasonFor(row: { status: string; protocol: string | null; refusal?: string | null }): Reason | null;\nexport function countReasons(rows: Array<{ status: string; protocol: string | null; refusal?: string | null }>): Record<Reason, number>;\n```\n\nRules:\n\n- `reasonFor` returns `null` unless `status` is `'classical'`.\n- For a classical row, in this order: `'tls12'` if `protocol` is `'TLSv1.2'` or `refusal` contains `PROTOCOL_VERSION`; `'refused'` if `refusal` contains `HANDSHAKE_FAILURE`; `'dropped'` if `refusal` is `'ECONNRESET'`; `'timeout'` if `refusal` is `'TIMEOUT'`; otherwise `'other'`.\n- `countReasons` returns all five keys, each starting at 0, counting only classical rows.\n\nThese are the same rules `explainRefusal` in `src/lib/data.ts` already uses for the wording on the site. Change `explainRefusal` to call `reasonFor` and map the reason to its existing sentence, so there is one set of rules and not two. The sentences it returns must not change.\n\nThen in `scanner/scan.ts`, add `reasons: countReasons(rows)` to the daily summary object that is written to `data/history.json`. Older entries in that file will not have the field. Nothing else about the summary changes.\n\n### Why\n\n25 of the 55 holdouts today are still on TLS 1.2, which cannot carry post-quantum key exchange at all. That is a different story from a site that refuses, and the daily history does not record it. Once it does, the trend can be shown.\n\n### Done when\n\n- [ ] `scanner/summary.ts` exports the type and the two functions above, with no dependencies\n- [ ] `scanner/summary.test.ts` covers: each of the five reasons; the order when a TLS 1.2 row also has `HANDSHAKE_FAILURE` (it is `tls12`); `pq` and `unreachable` rows returning `null` and not being counted; an empty list returning five zeros; and a missing or `null` `refusal` on a TLS 1.3 classical row being `other`\n- [ ] A test asserts that `explainRefusal` returns exactly the same sentence as before for one row of each reason: `Does not offer TLS 1.3, which post-quantum key exchange requires`, `Refused the post-quantum offer`, `Dropped the connection when offered post-quantum`, `Did not answer the post-quantum offer`, `No post-quantum key exchange completed`\n- [ ] `scan.ts` writes `reasons` in new history entries, and `--dry` and `--host` runs still write nothing\n- [ ] Anything in `src/` that reads `data/history.json` still type-checks with the field present or absent\n- [ ] `npm run lint`, `npm test`, `npm run build` and `npm run typecheck` pass. `npm test` picks up new `*.test.ts` files by itself, so do not edit `package.json`\n\n### Out of scope\n\n- Do not edit `data/history.json`, `data/latest.json`, `data/changes.json` or `data/disputed.json`\n- No page or chart. Showing the trend is a separate task\n- Do not change how `status` is decided in `scanner/probe.ts`\n- No new dependencies\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/summary.ts`: `export function countReasons(rows: ReasonRow[]): Record<Reason, number>`\n- `scanner/summary.ts`: `export function reasonFor(row: ReasonRow): Reason | null`\n- `src/lib/refusal.ts`: `export function explainRefusal(row: { status: string; protocol: string | null; refusal?: string | null }): string`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "scanner/summary.test.ts",
+        "src/lib/refusal.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/scan.ts",
+        "scanner/summary.ts",
+        "src/lib/data.ts",
+        "src/lib/refusal.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/summary.ts",
+          "name": "countReasons",
+          "declaration": "export function countReasons(rows: ReasonRow[]): Record<Reason, number>"
+        },
+        {
+          "module": "scanner/summary.ts",
+          "name": "reasonFor",
+          "declaration": "export function reasonFor(row: ReasonRow): Reason | null"
+        },
+        {
+          "module": "src/lib/refusal.ts",
+          "name": "explainRefusal",
+          "declaration": "export function explainRefusal(row: { status: string; protocol: string | null; refusal?: string | null }): string"
+        }
+      ],
+      "size": {
+        "sourceLines": 63,
+        "sourceFiles": 4,
+        "testFiles": 2,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-06T10:44:49-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr22",
+      "repo": "mitthoma/pq-tracker",
+      "base": "29234079349fb5baeaef089abc4ad6d4ca6dac2d",
+      "fix": "b2b1f860736a66cd8855dce9e99bda030c0c3542",
+      "pr": 22,
+      "issue": 20,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr22",
+      "title": "Add a tool that gathers evidence an address belongs to its organization",
+      "statement": "# Add a tool that gathers evidence an address belongs to its organization\n\n### What\n\nA tool that gathers evidence that an address belongs to the organization it is listed under, so new sites can be proposed with proof attached.\n\nAdd `scanner/verify.ts` with:\n\n```ts\nexport interface Evidence {\n  host: string;              // the address that was asked about\n  finalHost: string | null;  // where a plain GET / ends up after redirects, or null if it never answered\n  status: number | null;     // the last HTTP status, or null\n  title: string | null;      // the page's <title>, trimmed, at most 120 characters, or null\n  hops: number;              // redirects followed\n}\n\nexport type Fetcher = (url: string) => Promise<{ status: number; location: string | null; body: string }>;\n\nexport function registrableDomain(host: string): string;\nexport function extractTitle(html: string): string | null;\nexport function gather(host: string, fetcher: Fetcher, maxHops?: number): Promise<Evidence>;\nexport function verdict(name: string, evidence: Evidence): 'ok' | 'moved' | 'review';\n```\n\nRules:\n\n- `registrableDomain` lowercases the host, drops any port, and returns the last two labels (`www.example.com` gives `example.com`). If the last label is two letters and the one before it is `co`, `ac`, `gov`, `org`, `com` or `net`, it returns the last three (`www.ox.ac.uk` gives `ox.ac.uk`).\n- `extractTitle` returns the text of the first `<title>` element, with runs of whitespace collapsed to one space, the entities `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&#39;` and `&reg;` decoded, trimmed, and cut to 120 characters. No title, or an empty one, gives `null`.\n- `gather` requests `https://<host>/` through `fetcher`. While the status is 300 to 399 and `location` is set, it follows it, resolving relative locations against the current address, up to `maxHops` times (default 5). It stops and keeps what it has if a redirect leaves `https:`, if the hop limit is reached, or if `fetcher` throws. It never throws.\n- `verdict`:\n  - `'moved'` when `finalHost` is set and its registrable domain differs from the listed host's.\n  - `'ok'` when the registrable domains match **and** the organization's name appears in the title or in `finalHost`. \"Appears\" means: take the name, lowercase it, remove everything that is not a letter or digit, and look for that string in the same treatment of the title or the host; or the same for any single word of the name that is at least four letters long and is not one of `bank`, `health`, `university`, `state`, `department`, `group`, `national`, `federal`, `office`, `center`, `services`.\n  - `'review'` in every other case, including when nothing answered.\n- Add a command: `node scanner/verify.ts \"Name=host\" [\"Name=host\" ...]` prints one line per site: the verdict, the name, the listed host, the final host, the status and the title. The real fetcher uses the built-in `fetch` with `redirect: 'manual'`, a 10 second timeout, and the header `user-agent: pq-tracker-verify (+https://github.com/mitthoma/pq-tracker)`. Run the command only under `import.meta.main`.\n\n### Why\n\nA wrong address under a named organization is the one mistake this site cannot afford. When the list grew to 492, every candidate was checked this way by hand with a throwaway script, and it caught a bank that now redirects to a different bank. That check should be a tested tool in the repo, so the next additions come with evidence a person can read.\n\n### Done when\n\n- [ ] `scanner/verify.ts` exports the four functions and two types above and has no dependencies\n- [ ] `scanner/verify.test.ts` covers, with a fake `fetcher`: a direct 200 with a matching title (`ok`); a redirect within the same domain (`www.idaho.gov` to `idaho.gov`, `ok`, 1 hop); a redirect to another organization's domain (`moved`); a block page whose title is `Access Denied` on a host that contains the name (`ok`); the same block page on a host that does not (`review`); a redirect off `https:` (stops); more redirects than the limit (stops at the limit); a `fetcher` that throws (`review`, no exception); a relative `location`; `registrableDomain` for `www.example.com`, `EXAMPLE.com:443`, `www.ox.ac.uk` and `portal.ct.gov`; and `extractTitle` for a normal title, one with entities and line breaks, a missing one and one longer than 120 characters\n- [ ] No test makes a network request\n- [ ] `npm test` runs the new tests. It picks up every `*.test.ts` under `scanner/`, so do not edit `package.json`\n- [ ] `npm run lint`, `npm test`, `npm run build` and `npm run typecheck` pass\n\n### Out of scope\n\n- Do not change `data/sites.json` or any other data file\n- Do not change the scanner, the scan job or any workflow\n- No new dependencies\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/verify.ts`: `export function extractTitle(html: string): string | null`\n- `scanner/verify.ts`: `export async function gather(host: string, fetcher: Fetcher, maxHops: number = DEFAULT_MAX_HOPS): Promise<Evidence>`\n- `scanner/verify.ts`: `export function registrableDomain(host: string): string`\n- `scanner/verify.ts`: `export function verdict(name: string, evidence: Evidence): 'ok' | 'moved' | 'review'`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "scanner/verify.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/verify.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/verify.ts",
+          "name": "extractTitle",
+          "declaration": "export function extractTitle(html: string): string | null"
+        },
+        {
+          "module": "scanner/verify.ts",
+          "name": "gather",
+          "declaration": "export async function gather(host: string, fetcher: Fetcher, maxHops: number = DEFAULT_MAX_HOPS): Promise<Evidence>"
+        },
+        {
+          "module": "scanner/verify.ts",
+          "name": "registrableDomain",
+          "declaration": "export function registrableDomain(host: string): string"
+        },
+        {
+          "module": "scanner/verify.ts",
+          "name": "verdict",
+          "declaration": "export function verdict(name: string, evidence: Evidence): 'ok' | 'moved' | 'review'"
+        }
+      ],
+      "size": {
+        "sourceLines": 182,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-12T13:20:01-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr24",
+      "repo": "mitthoma/pq-tracker",
+      "base": "25b37bc7a3f759f0515eec50be664f3af6bdf450",
+      "fix": "41167ee4af95e84e13f1909de285d35e54bbe466",
+      "pr": 24,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr24",
+      "title": "Show who has switched, and why the rest said no",
+      "statement": "# Show who has switched, and why the rest said no\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/switches.ts`: `export function sortChanges(changes: Change[], unsettledHosts: string[] = []): { switched: Switch[]; wavering: Wavering[] }`\n- `src/lib/switches.ts`: `export function trend(history: Day[]): { from: Day; to: Day } | null`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "src/lib/switches.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/app/globals.css",
+        "src/app/page.tsx",
+        "src/lib/data.ts",
+        "src/lib/switches.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/switches.ts",
+          "name": "sortChanges",
+          "declaration": "export function sortChanges(changes: Change[], unsettledHosts: string[] = []): { switched: Switch[]; wavering: Wavering[] }"
+        },
+        {
+          "module": "src/lib/switches.ts",
+          "name": "trend",
+          "declaration": "export function trend(history: Day[]): { from: Day; to: Day } | null"
+        }
+      ],
+      "size": {
+        "sourceLines": 181,
+        "sourceFiles": 4,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-13T09:10:58-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr26",
+      "repo": "mitthoma/pq-tracker",
+      "base": "65b4cd987f987fc9e006a7227d81fc020e2cea82",
+      "fix": "77cc3fe5487f97dee36f73a09df8b787299fad64",
+      "pr": 26,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr26",
+      "title": "Do not publish a yes that a second network contradicts: Slack",
+      "statement": "# Do not publish a yes that a second network contradicts: Slack",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "src/lib/disputed.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "data/disputed.json",
+        "src/app/method/page.tsx",
+        "src/lib/data.ts",
+        "src/lib/disputed.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 27,
+        "sourceFiles": 4,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-13T09:59:39-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr27",
+      "repo": "mitthoma/pq-tracker",
+      "base": "328aee532149c8019dfd1a873bc559c421fa6cde",
+      "fix": "42849e21bed9f80673968e0549430ef3cfe37c0e",
+      "pr": 27,
+      "issue": 23,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr27",
+      "title": "Stop one shared word from passing the wrong organization in verify",
+      "statement": "# Stop one shared word from passing the wrong organization in verify\n\n### What\n\nTighten how `verdict` in `scanner/verify.ts` decides that an organization's name \"appears\", so that one shared word can no longer pass the wrong organization.\n\nFound by running the tool on real sites after #22:\n\n```\nnode scanner/verify.ts \"First National Bank=www.firsthorizon.com\"\nok      First National Bank  www.firsthorizon.com  www.firsthorizon.com  403  Access Denied\n```\n\nThat is a different bank, on a blocked page, and it says `ok`. The word `first` is found inside `firsthorizon`.\n\nChange the rules for a **single word** of the name. The rule for the **whole name** stays exactly as it is (lowercased, everything that is not a letter or digit removed, found anywhere in the same treatment of the title or the final host).\n\nThe whole-name rule is checked first and wins. That includes a name that is only one word: `Tennessee` on a page titled `Tennessee State Government` is `ok` whatever the status, because the whole name is in the title. The single-word rules below apply only to the separate words of a name that has more than one.\n\nA single word of the name counts only when all of these hold:\n\n- It is at least four letters long and is not a common word (list below).\n- It matches **whole**, not as part of a longer word:\n  - in the final host, it must equal one whole label (`registry` matches `registry.npmjs.org`; `first` does not match `www.firsthorizon.com`);\n  - in the title, it must equal one whole word, where words are split on anything that is not a letter or digit (`idaho` matches `Idaho.gov | The Official Website`; `first` does not match `Firsthorizon`).\n- A match in the title counts only when the status is 200 to 299. A block page's title says nothing about who owns the address.\n\nAdd these to the common words: `first`, `united`, `american`, `community`, `citizens`, `trust`, `union`, `general`, `city`, `county`, `capital`, `financial`, `insurance`, `energy`, `medical`, `hospital`, `college`, `school`, `systems`, `international`, `global`, `company`, `corporation`, `credit`, `savings`, `mutual`.\n\nNothing else about `verdict`, `gather`, `registrableDomain`, `extractTitle` or the command changes.\n\n### A correction to this issue\n\nThe first version of this issue had two checks that could not pass alongside \"the whole-name rule stays exactly as it is\": both used a one-word name, which the whole-name rule matches before the single-word rules are reached. The agent that picked it up found the conflict, changed nothing and said so, which is what rule 9 asks for. Those two checks now use names of more than one word, and the paragraph above says which rule wins.\n\n### Why\n\nA wrong address under a named organization is the one mistake this site cannot afford, and this tool exists to catch it. Today it waves one through.\n\n### Done when\n\n- [ ] `verdict('First National Bank', …)` for `www.firsthorizon.com` answering 403 with the title `Access Denied` is `review`\n- [ ] `verdict('First National Bank', …)` for `www.firsthorizon.com` answering 200 with the title `First Horizon Bank` is `review`\n- [ ] These stay `ok`: `Bank of America` on `www.bankofamerica.com` with a 403 `Access Denied` page (whole name in the host); `npm registry` on `registry.npmjs.org` with no title (a whole label); `Idaho` on `idaho.gov` with a 200 page titled `Home | Official Website for the State of Idaho`; `Tennessee` on `www.tn.gov` with a 200 page titled `Tennessee State Government - TN.gov` (a whole word in the title); `MIT` on `web.mit.edu` (whole name in the host)\n- [ ] `State of Tennessee` on `www.tn.gov` with a **403** page titled `Tennessee State Government` is `review` (the whole name is not in the title or the host; the word `tennessee` is in the title, but a title on a blocked page does not count for a single word, and `tennessee` is not a label of the host)\n- [ ] A single word that is only part of a longer title word does not count: `Horizon Health` on `www.example.com` with a 200 page titled `Firsthorizon` is `review`\n- [ ] Every existing test in `scanner/verify.test.ts` still passes. If one fails because of the new rule, say which and why in the report, and do not change what it asserts without saying so\n- [ ] No test makes a network request\n- [ ] `npm run lint`, `npm test`, `npm run build` and `npm run typecheck` pass. Do not edit `package.json`\n\n### Out of scope\n\n- Do not change `data/sites.json` or any other data file\n- Do not change the scanner, the scan job or any workflow\n- No new dependencies\n- Do not try to make the verdict clever. It is a flag for a person, who still reads the title and the final host",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "scanner/verify.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/verify.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 57,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-13T20:35:58-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr28",
+      "repo": "mitthoma/pq-tracker",
+      "base": "42849e21bed9f80673968e0549430ef3cfe37c0e",
+      "fix": "4bfebfd5dd124498e51680335dcd49ce369d5365",
+      "pr": 28,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr28",
+      "title": "Send each scan to the platform API after it is committed",
+      "statement": "# Send each scan to the platform API after it is committed\n\nAfter: the daily scan is committed, a new job sends the same scan to the platform API, which keeps every scan in Postgres.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/send.ts`: `export async function sendScan(options: SendOptions): Promise<Sent>`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scanner/send.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/scan.yml",
+        "README.md",
+        "scanner/send.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/send.ts",
+          "name": "sendScan",
+          "declaration": "export async function sendScan(options: SendOptions): Promise<Sent>"
+        }
+      ],
+      "size": {
+        "sourceLines": 67,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-13T20:36:14-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr29",
+      "repo": "mitthoma/pq-tracker",
+      "base": "4bfebfd5dd124498e51680335dcd49ce369d5365",
+      "fix": "3fc025880e10105e96b901b6149226cb10ab73c0",
+      "pr": 29,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr29",
+      "title": "Read the site's numbers from the platform API, with the files as fallback",
+      "statement": "# Read the site's numbers from the platform API, with the files as fallback\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/source.ts`: `export function choose(files: Bundle, platform: unknown, failure?: string): Loaded`\n- `src/lib/source.ts`: `export async function load(files: Bundle, base: string | undefined, send: typeof fetch = fetch): Promise<Loaded>`\n- `src/lib/source.ts`: `export function onePerDay(history: Day[]): Day[]`\n- `src/lib/source.ts`: `export function problemWith(bundle: unknown): string | null`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "src/lib/source.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "src/app/explained/page.tsx",
+        "src/app/method/page.tsx",
+        "src/app/opengraph-image.tsx",
+        "src/app/page.tsx",
+        "src/app/sitemap.ts",
+        "src/lib/data.ts",
+        "src/lib/source.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/source.ts",
+          "name": "choose",
+          "declaration": "export function choose(files: Bundle, platform: unknown, failure?: string): Loaded"
+        },
+        {
+          "module": "src/lib/source.ts",
+          "name": "load",
+          "declaration": "export async function load(files: Bundle, base: string | undefined, send: typeof fetch = fetch): Promise<Loaded>"
+        },
+        {
+          "module": "src/lib/source.ts",
+          "name": "onePerDay",
+          "declaration": "export function onePerDay(history: Day[]): Day[]"
+        },
+        {
+          "module": "src/lib/source.ts",
+          "name": "problemWith",
+          "declaration": "export function problemWith(bundle: unknown): string | null"
+        }
+      ],
+      "size": {
+        "sourceLines": 180,
+        "sourceFiles": 7,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-14T07:31:19-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr31",
+      "repo": "mitthoma/pq-tracker",
+      "base": "a1af4a802fb0791808219ee3da81344da99aa1ea",
+      "fix": "a020014ef5d9cd2587bb6296c3f68c2431ee8c42",
+      "pr": 31,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr31",
+      "title": "Report each daily scan to the platform, and stop losing a scan when main moves",
+      "statement": "# Report each daily scan to the platform, and stop losing a scan when main moves\n\nBefore: the only record of whether the daily scan ran was this repo's Actions log. The platform got the scan data (once `PLATFORM_URL` is set) but no account of the run itself, so a failed or missed scan didn't show up anywhere else. Separately, the publish job ended in a bare `git push`. The scan takes about four minutes, and if anything was merged to main in that window the push was refused as non-fast-forward, the job failed, and that day's scan was lost.\n\nAfter: a new `report` job runs after every scheduled or manual scan, worked or not, and posts one `scan` report to `POST $PLATFORM_URL/v1/products/pq-tracker/reports`: `ok`, `ranAt` (the scan's own `scannedAt`, so a re-run is deduplicated by the platform), the scan commit, the run link, a note saying what happened to the send job, and figures: `hosts`, `pq`, `classical`, `unreachable`, `reason.tls12/refused/dropped/timeout/other`, and `changes` (switches this scan logged). A failed run is dated now and sends no figures, because `data/latest.json` is then the previous scan. The publish job now replays the scan commit onto main and pushes again (up to three tries) when the push is refused.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/report.ts`: `export function buildReport(input: ReportInput): Report`\n- `scanner/report.ts`: `export async function postReport(options: PostOptions): Promise<string>`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scanner/report.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/scan.yml",
+        "README.md",
+        "scanner/report.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/report.ts",
+          "name": "buildReport",
+          "declaration": "export function buildReport(input: ReportInput): Report"
+        },
+        {
+          "module": "scanner/report.ts",
+          "name": "postReport",
+          "declaration": "export async function postReport(options: PostOptions): Promise<string>"
+        }
+      ],
+      "size": {
+        "sourceLines": 142,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T11:25:56-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-pr30",
+      "repo": "mitthoma/pq-tracker",
+      "base": "a020014ef5d9cd2587bb6296c3f68c2431ee8c42",
+      "fix": "37ce247637c7da34a590a816fd2028d33bf04570",
+      "pr": 30,
+      "kind": "pull-request",
+      "cluster": "pq-tracker#pr30",
+      "title": "Say the same reason in the checker as in the table",
+      "statement": "# Say the same reason in the checker as in the table\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/refusal.ts`: `export function explainCheck(answer: { result: string; groups: string[]; protocol: string | null; refusal?: string | null }): string`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "src/lib/refusal.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/app/CheckForm.tsx",
+        "src/lib/refusal.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/refusal.ts",
+          "name": "explainCheck",
+          "declaration": "export function explainCheck(answer: { result: string; groups: string[]; protocol: string | null; refusal?: string | null }): string"
+        }
+      ],
+      "size": {
+        "sourceLines": 27,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T12:37:02-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-e08ddf6",
+      "repo": "mitthoma/pq-tracker",
+      "base": "2a4e4d2dd0de10e4b1a052d4c77cd5e00cd56fde",
+      "fix": "e08ddf65775f84ef8a1f1893e681d70c12943cd9",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Unit tests for the site",
+      "statement": "# Unit tests for the site\n\ndata.ts with fixed data files, the /api/check route with the network\nreplaced, robots, sitemap and the site address, and the client\ncomponents (check form, explainer, lattice toy, lattice, sources) with\nTesting Library.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/app/CheckForm.test.tsx",
+        "src/app/Lattice3D.test.tsx",
+        "src/app/Sources.test.tsx",
+        "src/app/api/check/route.test.ts",
+        "src/app/explained/Explainer.test.tsx",
+        "src/app/explained/HandshakeScene.test.tsx",
+        "src/app/explained/LatticeToy.test.tsx",
+        "src/app/explained/content.test.ts",
+        "src/app/meta.test.ts",
+        "src/lib/data.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "vitest.config.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 14,
+        "sourceFiles": 1,
+        "testFiles": 10,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:39:10+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-2a4e4d2",
+      "repo": "mitthoma/pq-tracker",
+      "base": "f5abc1e4f6acb10a841a787ebb9bb7b0eaa36ef5",
+      "fix": "2a4e4d2dd0de10e4b1a052d4c77cd5e00cd56fde",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Unit tests for the scanner",
+      "statement": "# Unit tests for the scanner\n\nThe probe's retry and timeout rules with node:tls scripted, the scan\nscript end to end against local TLS servers (writes, dry run, the\nunreachable guard, --host), the send, report and verify commands run as\nchild processes, and edge cases of address, verify and the retry loops.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/address.dns.test.ts",
+        "scanner/cli.test.ts",
+        "scanner/probe.unit.test.ts",
+        "scanner/retry.test.ts",
+        "scanner/scan.test.ts",
+        "scanner/verify.edges.test.ts"
+      ],
+      "testSupport": [
+        "test/tls.ts"
+      ],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 6,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:39:10+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-200bae8",
+      "repo": "mitthoma/pq-tracker",
+      "base": "09ea2182443c40ab98cb62980ee2cff123289b8e",
+      "fix": "200bae8c0aa0aeb4139df073486e8bd8d7cd83b3",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Run the scanner scripts in tests without blocking the local servers",
+      "statement": "# Run the scanner scripts in tests without blocking the local servers\n\nspawnSync stopped this process's event loop, so the TLS and HTTP servers\nthe tests started could not answer the child process.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/cli.test.ts",
+        "scanner/scan.test.ts"
+      ],
+      "testSupport": [
+        "test/support.ts"
+      ],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 2,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:50:44+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-09ea218",
+      "repo": "mitthoma/pq-tracker",
+      "base": "df5a50dfd93a49b8015e473e045076473d898114",
+      "fix": "09ea2182443c40ab98cb62980ee2cff123289b8e",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Let a click on a sector label in the lattice reach its link",
+      "statement": "# Let a click on a sector label in the lattice reach its link\n\nPressing anywhere on the lattice captured the pointer to start a drag,\nso a click on a sector label went to the lattice instead of the link\nand the page never jumped to that sector. A press on a link now leaves\nthe pointer alone. Found by the end-to-end test.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/app/Lattice3D.test.tsx"
+      ],
+      "testSupport": [
+        "test/support.ts"
+      ],
+      "sourcePaths": [
+        "src/app/Lattice3D.tsx"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 3,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:50:44+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-ec8cb81",
+      "repo": "mitthoma/pq-tracker",
+      "base": "200bae8c0aa0aeb4139df073486e8bd8d7cd83b3",
+      "fix": "ec8cb81e0e1d021a219777f1bb93e7bdfd00b100",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Match the lattice label names as jsdom computes them",
+      "statement": "# Match the lattice label names as jsdom computes them",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/app/Lattice3D.test.tsx"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:51:01+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-34ffd52",
+      "repo": "mitthoma/pq-tracker",
+      "base": "ec8cb81e0e1d021a219777f1bb93e7bdfd00b100",
+      "fix": "34ffd52026fcec8b931131b7e3f416ed41d9f790",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Expect the handshake-failure reason from the TLS 1.3 test server",
+      "statement": "# Expect the handshake-failure reason from the TLS 1.3 test server",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/scan.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:55:17+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-61dfe05",
+      "repo": "mitthoma/pq-tracker",
+      "base": "f23b114bba29fd809cc92b7d202c92da59795aef",
+      "fix": "61dfe051c923f55938cbe64b374eea41c9bee846",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Share one POST-with-retries between send.ts and report.ts",
+      "statement": "# Share one POST-with-retries between send.ts and report.ts\n\nBoth scripts carried the same loop: POST JSON with a bearer token, retry\nwith a 5 s step, stop on a 4xx. It now lives in scanner/post.ts. Tries,\ntime limits and every line either script prints are unchanged, and\nretry.test.ts still pins them.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/post.ts`: `export async function postJson(options: PostOptions): Promise<Posted>`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/post.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/post.ts",
+        "scanner/report.ts",
+        "scanner/send.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/post.ts",
+          "name": "postJson",
+          "declaration": "export async function postJson(options: PostOptions): Promise<Posted>"
+        }
+      ],
+      "size": {
+        "sourceLines": 125,
+        "sourceFiles": 3,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:08:07+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-25cdeb0",
+      "repo": "mitthoma/pq-tracker",
+      "base": "61dfe051c923f55938cbe64b374eea41c9bee846",
+      "fix": "25cdeb067d3ac4e70bd83372681b7978f3ce795d",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Count statuses in one place for the scan and the report",
+      "statement": "# Count statuses in one place for the scan and the report\n\nscan.ts and report.ts each counted pq, classical and unreachable rows\nwith their own helper. summary.ts now has tally(), and both use it. The\nhistory entry keeps the same fields in the same order, and the report\nthe same figures. The history file's element type is now just what the\ncode reads (the date) instead of a derived type it never used.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scanner/summary.ts`: `export function tally(rows: Array<{ status: string }>): Tally`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/summary.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scanner/report.ts",
+        "scanner/scan.ts",
+        "scanner/summary.ts"
+      ],
+      "interface": [
+        {
+          "module": "scanner/summary.ts",
+          "name": "tally",
+          "declaration": "export function tally(rows: Array<{ status: string }>): Tally"
+        }
+      ],
+      "size": {
+        "sourceLines": 46,
+        "sourceFiles": 3,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:08:22+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "pq-tracker-dae1c0b",
+      "repo": "mitthoma/pq-tracker",
+      "base": "2554072d167a242d3620d1ed84649968c5c8cbaf",
+      "fix": "dae1c0bc4b9c923f49ecd4ab72c2f73853cf2a13",
+      "kind": "commit",
+      "cluster": "pq-tracker#pr32",
+      "title": "Share the scanner tests' servers and fake fetch through test/support.ts",
+      "statement": "# Share the scanner tests' servers and fake fetch through test/support.ts\n\nsend.test.ts and report.test.ts each defined the same local platform\nserver, retry.test.ts and post.test.ts the same scripted fetch, and\nprobe.test.ts and scan.test.ts the same TLS server. probe.test.ts also\nmade its own certificate instead of using makeCert(). All four now live\nin test/support.ts. No assertion changed.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scanner/post.test.ts",
+        "scanner/probe.test.ts",
+        "scanner/report.test.ts",
+        "scanner/retry.test.ts",
+        "scanner/scan.test.ts",
+        "scanner/send.test.ts"
+      ],
+      "testSupport": [
+        "test/support.ts"
+      ],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 6,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:09:09+00:00",
+      "runner": "vitest",
+      "services": []
+    }
+  ],
+  "rejections": [
+    {
+      "id": "pq-tracker-pr32",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "pq-tracker-7f62387",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-2554072",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-b331a3d",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-f23b114",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-df5a50d",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-bd3ae8f",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-5a77a99",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-f5abc1e",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "pq-tracker-a1af4a8",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-e84be62",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-8307fe9",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-290fcd7",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-7d91d87",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-aca33c9",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-ff3b3ee",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-328aee5",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-pr25",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-25b37bc",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-ebd3fc5",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-19bb8d5",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-2923407",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-a4aa9a7",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-4cb098a",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-c335908",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-d86d9d1",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-e89bdcc",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-ca3ffd9",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-pr18",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-5787d84",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-pr17",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-5367778",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-b857d25",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-pr13",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-2d3ea6b",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-pr9",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-1280abc",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-ac17e5b",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-pr3",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-dc84b07",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-c8af04d",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-pr1",
+      "reason": "too-large",
+      "detail": "1760 non-test lines changed."
+    },
+    {
+      "id": "pq-tracker-0fa1203",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-c5c96c3",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-7f6f04f",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-4848fa4",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "pq-tracker-7c6e80e",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json dependencies, package.json devDependencies. Agents cannot install packages."
+    }
+  ]
+}

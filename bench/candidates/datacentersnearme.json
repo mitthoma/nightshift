@@ -1,0 +1,1323 @@
+{
+  "candidates": [
+    {
+      "id": "datacentersnearme-6ff300c",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "aed9afa3fddbf928c5750fb575f9223c23513231",
+      "fix": "6ff300c068f37f42b84d285b929db75d648c77fb",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr3",
+      "title": "Add the script that gathers county, state and national measures",
+      "statement": "# Add the script that gathers county, state and national measures\n\nSix yearly measures from the Census Bureau for every county, every state\nand the country: population, household income, home value, rent, poverty\nrate and unemployment rate. A workflow runs it with a key kept as a\nrepository secret and attaches the result.\n\nThe Census Bureau answers a missing key with a redirect to a help page.\nThe script treats that as a hard stop, with a message, and does not\nretry.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/fetch-measures.mjs`: `export const MEASURES`\n- `scripts/fetch-measures.mjs`: `export function toMeasures(row)`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scripts/fetch-measures.test.mjs"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/measures.yml",
+        "scripts/fetch-measures.mjs"
+      ],
+      "interface": [
+        {
+          "module": "scripts/fetch-measures.mjs",
+          "name": "MEASURES",
+          "declaration": "export const MEASURES"
+        },
+        {
+          "module": "scripts/fetch-measures.mjs",
+          "name": "toMeasures",
+          "declaration": "export function toMeasures(row)"
+        }
+      ],
+      "size": {
+        "sourceLines": 99,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-05T20:13:47-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-1915f7a",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "fd142d8d3c16ea5a16328cb12a255d047b5efa65",
+      "fix": "1915f7a838a121cf9d17b03aacfd9f44d15d44de",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr4",
+      "title": "Add household electricity prices and drought, by county and year",
+      "statement": "# Add household electricity prices and drought, by county and year\n\nElectricity: EIA Form EIA-861, 2012 to 2025. A county's price is the\nhousehold revenue of the utilities that serve it divided by the\nelectricity they sold households. State and national prices follow the\nEIA's own method and match its published state table to within a\ntwentieth of a cent in 465 of 468 state-years checked.\n\nDrought: U.S. Drought Monitor, the share of each county in moderate\ndrought or worse, averaged over the five years of weekly maps ending in\neach year from 2010 to 2025. It measures drought, not water use: no\npublic source counts recent water use by county.\n\nAlso the arithmetic the page will need: folding several sources into one\nset of years, a comparison period per measure, and sorting counties into\nthose with mapped data centers and those without.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/fetch-drought.mjs`: `export function averaged(byYear, years, span = SPAN)`\n- `scripts/fetch-drought.mjs`: `export function tally(csv, keyAt, shareAt, into = new Map())`\n- `src/lib/compare.ts`: `export function bandOf(population: number): number`\n- `src/lib/compare.ts`: `export function formatGap(a: number | null | undefined, b: number | null | undefined, unit: Unit, mode: 'change' | 'actual'): string`\n- `src/lib/compare.ts`: `export function mergeFiles(base: MeasuresFile, extras: ExtraFile[]): MeasuresFile`\n- `src/lib/compare.ts`: `export function periodFor(file: MeasuresFile, measure: MeasureInfo, wanted: number | null): { first: number; from: number; to: number; starts: number[] }`\n- `src/lib/compare.ts`: `export function splitCounties(file: MeasuresFile, mapped: Record<string, number>, choice: GroupChoice): { withCenters: string[]; without: string[]; between: number }`\n- `src/lib/compare.ts`: `export function summarize(values: Array<number | null>): Summary | null`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scripts/fetch-drought.test.mjs",
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/power-and-drought.yml",
+        ".gitignore",
+        "public/drought.json",
+        "public/electricity.json",
+        "scripts/fetch-drought.mjs",
+        "scripts/fetch_electricity.py",
+        "scripts/test_fetch_electricity.py",
+        "src/lib/compare.ts",
+        "src/lib/saved.ts"
+      ],
+      "interface": [
+        {
+          "module": "scripts/fetch-drought.mjs",
+          "name": "averaged",
+          "declaration": "export function averaged(byYear, years, span = SPAN)"
+        },
+        {
+          "module": "scripts/fetch-drought.mjs",
+          "name": "tally",
+          "declaration": "export function tally(csv, keyAt, shareAt, into = new Map())"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "bandOf",
+          "declaration": "export function bandOf(population: number): number"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "formatGap",
+          "declaration": "export function formatGap(a: number | null | undefined, b: number | null | undefined, unit: Unit, mode: 'change' | 'actual'): string"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "mergeFiles",
+          "declaration": "export function mergeFiles(base: MeasuresFile, extras: ExtraFile[]): MeasuresFile"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "periodFor",
+          "declaration": "export function periodFor(file: MeasuresFile, measure: MeasureInfo, wanted: number | null): { first: number; from: number; to: number; starts: number[] }"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "splitCounties",
+          "declaration": "export function splitCounties(file: MeasuresFile, mapped: Record<string, number>, choice: GroupChoice): { withCenters: string[]; without: string[]; between: number }"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "summarize",
+          "declaration": "export function summarize(values: Array<number | null>): Summary | null"
+        }
+      ],
+      "size": {
+        "sourceLines": 635,
+        "sourceFiles": 8,
+        "testFiles": 2,
+        "bucket": "XL"
+      },
+      "landedAt": "2026-12-05T21:03:44-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-pr4",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "fd142d8d3c16ea5a16328cb12a255d047b5efa65",
+      "fix": "f4c05eddc983ada6ab196d99d34926b3d43f3be1",
+      "pr": 4,
+      "kind": "pull-request",
+      "cluster": "datacentersnearme#pr4",
+      "title": "Electricity prices, drought, and data center counties against the rest",
+      "statement": "# Electricity prices, drought, and data center counties against the rest\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/fetch-drought.mjs`: `export function averaged(byYear, years, span = SPAN)`\n- `scripts/fetch-drought.mjs`: `export function tally(csv, keyAt, shareAt, into = new Map())`\n- `src/lib/compare.ts`: `export function bandOf(population: number): number`\n- `src/lib/compare.ts`: `export function formatGap(a: number | null | undefined, b: number | null | undefined, unit: Unit, mode: 'change' | 'actual'): string`\n- `src/lib/compare.ts`: `export function mergeFiles(base: MeasuresFile, extras: ExtraFile[]): MeasuresFile`\n- `src/lib/compare.ts`: `export function periodFor(file: MeasuresFile, measure: MeasureInfo, wanted: number | null): { first: number; from: number; to: number; starts: number[] }`\n- `src/lib/compare.ts`: `export function splitCounties(file: MeasuresFile, mapped: Record<string, number>, choice: GroupChoice): { withCenters: string[]; without: string[]; between: number }`\n- `src/lib/compare.ts`: `export function summarize(values: Array<number | null>): Summary | null`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scripts/fetch-drought.test.mjs",
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/data.yml",
+        ".github/workflows/power-and-drought.yml",
+        ".gitignore",
+        "README.md",
+        "public/drought.json",
+        "public/electricity.json",
+        "scripts/fetch-datacenters.mjs",
+        "scripts/fetch-drought.mjs",
+        "scripts/fetch_electricity.py",
+        "scripts/test_fetch_electricity.py",
+        "src/app/Compare.tsx",
+        "src/app/Controls.tsx",
+        "src/app/Explorer.tsx",
+        "src/app/Groups.tsx",
+        "src/app/LineChart.tsx",
+        "src/app/globals.css",
+        "src/app/layout.tsx",
+        "src/app/page.tsx",
+        "src/lib/colors.ts",
+        "src/lib/compare.ts",
+        "src/lib/saved.ts"
+      ],
+      "interface": [
+        {
+          "module": "scripts/fetch-drought.mjs",
+          "name": "averaged",
+          "declaration": "export function averaged(byYear, years, span = SPAN)"
+        },
+        {
+          "module": "scripts/fetch-drought.mjs",
+          "name": "tally",
+          "declaration": "export function tally(csv, keyAt, shareAt, into = new Map())"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "bandOf",
+          "declaration": "export function bandOf(population: number): number"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "formatGap",
+          "declaration": "export function formatGap(a: number | null | undefined, b: number | null | undefined, unit: Unit, mode: 'change' | 'actual'): string"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "mergeFiles",
+          "declaration": "export function mergeFiles(base: MeasuresFile, extras: ExtraFile[]): MeasuresFile"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "periodFor",
+          "declaration": "export function periodFor(file: MeasuresFile, measure: MeasureInfo, wanted: number | null): { first: number; from: number; to: number; starts: number[] }"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "splitCounties",
+          "declaration": "export function splitCounties(file: MeasuresFile, mapped: Record<string, number>, choice: GroupChoice): { withCenters: string[]; without: string[]; between: number }"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "summarize",
+          "declaration": "export function summarize(values: Array<number | null>): Summary | null"
+        }
+      ],
+      "size": {
+        "sourceLines": 1137,
+        "sourceFiles": 18,
+        "testFiles": 2,
+        "bucket": "XL"
+      },
+      "landedAt": "2026-12-05T21:48:32-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-03f046b",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "f4c05eddc983ada6ab196d99d34926b3d43f3be1",
+      "fix": "03f046ba94760b18d3db1d627dda4d08b8e86cc5",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr5",
+      "title": "Add jobs, pay, house prices, economic output, air quality, business power prices and outages",
+      "statement": "# Add jobs, pay, house prices, economic output, air quality, business power prices and outages\n\nNew figures for every county, each from a federal source that needs no key:\n\n- Jobs, average weekly pay, and jobs in the data center industry per\n  1,000 private jobs (BLS Quarterly Census of Employment and Wages,\n  2014 to 2025). A figure the Bureau withheld is missing, never zero.\n- House prices as an index, 2010 = 100 (FHFA, to 2025).\n- Size of the economy, adjusted for inflation, 2010 = 100 (BEA county\n  GDP, to 2025).\n- Air quality index on the median day, for counties with a monitor\n  (EPA, to 2025).\n- Business electricity price and outage minutes per customer (EIA,\n  to 2025), next to the household price.\n\nThe Census script now tries the newest release every time, and keeps the\nclean spelling of a county name when an early release garbles it.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/fetch-measures.mjs`: `export const cleanName = (name) =>`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scripts/fetch-measures.test.mjs"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/power-and-drought.yml",
+        "public/air.json",
+        "public/electricity.json",
+        "public/house-prices.json",
+        "public/jobs.json",
+        "public/output.json",
+        "scripts/common.py",
+        "scripts/fetch-measures.mjs",
+        "scripts/fetch_air.py",
+        "scripts/fetch_electricity.py",
+        "scripts/fetch_house_prices.py",
+        "scripts/fetch_jobs.py",
+        "scripts/fetch_output.py",
+        "scripts/test_fetch_electricity.py",
+        "scripts/test_scripts.py"
+      ],
+      "interface": [
+        {
+          "module": "scripts/fetch-measures.mjs",
+          "name": "cleanName",
+          "declaration": "export const cleanName = (name) =>"
+        }
+      ],
+      "size": {
+        "sourceLines": 929,
+        "sourceFiles": 14,
+        "testFiles": 1,
+        "bucket": "XL"
+      },
+      "landedAt": "2026-12-05T22:05:32-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-0b205a1",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "03f046ba94760b18d3db1d627dda4d08b8e86cc5",
+      "fix": "0b205a1d7425e2a56c33330eec1881da6508e78c",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr5",
+      "title": "Show the new measures everywhere, under topics, with a sources section",
+      "statement": "# Show the new measures everywhere, under topics, with a sources section\n\n- Sixteen measures in five topics: people and income, housing, jobs and\n  the economy, power, water and air. The picker, the with-and-without\n  table and the side-by-side table are all grouped the same way. On a\n  phone the picker is one menu.\n- A new section lists every measure with what it is, who publishes it,\n  a link, and the years it covers. It is built from the data files, so\n  it cannot drift from them.\n- New units read the way a person would say them: per 1,000 jobs,\n  minutes, an index, an air quality score. Rates and scores change in\n  points, amounts in percent.\n- When most counties share one value (no jobs in an industry), the map\n  gives that value its own shade instead of pretending to split fifths.\n- A measure with no state or national figure (air quality) leaves\n  those lines off the chart and says so.\n- The Census file is the one the workflow produced with the fixed\n  county names. Its figures are unchanged.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/compare.ts`: `export function byTopic(measures: MeasureInfo[]): Array<{ topic: string; measures: MeasureInfo[] }>`\n- `src/lib/compare.ts`: `export function shadeCuts(values: number[]): { cuts: number[]; floor: number | null }`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "public/air.json",
+        "public/electricity.json",
+        "public/measures.json",
+        "scripts/fetch-drought.mjs",
+        "src/app/Compare.tsx",
+        "src/app/Controls.tsx",
+        "src/app/Explorer.tsx",
+        "src/app/Groups.tsx",
+        "src/app/Sources.tsx",
+        "src/app/globals.css",
+        "src/app/layout.tsx",
+        "src/app/page.tsx",
+        "src/lib/compare.ts",
+        "src/lib/saved.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/compare.ts",
+          "name": "byTopic",
+          "declaration": "export function byTopic(measures: MeasureInfo[]): Array<{ topic: string; measures: MeasureInfo[] }>"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "shadeCuts",
+          "declaration": "export function shadeCuts(values: number[]): { cuts: number[]; floor: number | null }"
+        }
+      ],
+      "size": {
+        "sourceLines": 362,
+        "sourceFiles": 14,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-05T22:12:46-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-pr5",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "f4c05eddc983ada6ab196d99d34926b3d43f3be1",
+      "fix": "163f5d64e5a00685a3db463b026422f6b0dbd3cc",
+      "pr": 5,
+      "kind": "pull-request",
+      "cluster": "datacentersnearme#pr5",
+      "title": "More measures: jobs, pay, house prices, output, air, outages, and a sources section",
+      "statement": "# More measures: jobs, pay, house prices, output, air, outages, and a sources section\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/fetch-measures.mjs`: `export const cleanName = (name) =>`\n- `src/lib/compare.ts`: `export function byTopic(measures: MeasureInfo[]): Array<{ topic: string; measures: MeasureInfo[] }>`\n- `src/lib/compare.ts`: `export function shadeCuts(values: number[]): { cuts: number[]; floor: number | null }`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scripts/fetch-measures.test.mjs",
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/power-and-drought.yml",
+        "README.md",
+        "public/air.json",
+        "public/drought.json",
+        "public/electricity.json",
+        "public/house-prices.json",
+        "public/jobs.json",
+        "public/measures.json",
+        "public/output.json",
+        "scripts/common.py",
+        "scripts/fetch-drought.mjs",
+        "scripts/fetch-measures.mjs",
+        "scripts/fetch_air.py",
+        "scripts/fetch_electricity.py",
+        "scripts/fetch_house_prices.py",
+        "scripts/fetch_jobs.py",
+        "scripts/fetch_output.py",
+        "scripts/test_fetch_electricity.py",
+        "scripts/test_scripts.py",
+        "src/app/Compare.tsx",
+        "src/app/Controls.tsx",
+        "src/app/Explorer.tsx",
+        "src/app/Groups.tsx",
+        "src/app/Sources.tsx",
+        "src/app/globals.css",
+        "src/app/layout.tsx",
+        "src/app/page.tsx",
+        "src/lib/compare.ts",
+        "src/lib/saved.ts"
+      ],
+      "interface": [
+        {
+          "module": "scripts/fetch-measures.mjs",
+          "name": "cleanName",
+          "declaration": "export const cleanName = (name) =>"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "byTopic",
+          "declaration": "export function byTopic(measures: MeasureInfo[]): Array<{ topic: string; measures: MeasureInfo[] }>"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "shadeCuts",
+          "declaration": "export function shadeCuts(values: number[]): { cuts: number[]; floor: number | null }"
+        }
+      ],
+      "size": {
+        "sourceLines": 1289,
+        "sourceFiles": 27,
+        "testFiles": 2,
+        "bucket": "XL"
+      },
+      "landedAt": "2026-12-05T22:23:12-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-c85b514",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "163f5d64e5a00685a3db463b026422f6b0dbd3cc",
+      "fix": "c85b5147af3cf204acc500c01ad9f5d8cd81f547",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr6",
+      "title": "Ask the questions people ask, answer each in a few rows, and cut the page down",
+      "statement": "# Ask the questions people ask, answer each in a few rows, and cut the page down\n\nThe page is rebuilt around preset questions: at a glance, power bills,\njobs, housing, people, dry or dirty places, everything. Each shows the\nmiddle county with data centers, the middle county without, and a\nverdict in words.\n\n- Same size against same size by default. Each size of county is\n  compared separately and the sizes combined, so a metro county is\n  never set against a rural one. A size with too few counties on one\n  side is left out and named.\n- A verdict has a rule: a gap under a quarter of the usual spread\n  between counties is 'about the same'.\n- Sixteen measure buttons become one menu. The long tables, the list of\n  sources and the comparison settings sit behind a click. Six short\n  limits replace three lists of caveats. The page is under half its\n  old length.\n- The map of data centers reads more of how mappers tag them: whole\n  campuses and sites being built. A campus with buildings mapped inside\n  is not counted twice and lends them its name. Sites being built get\n  their own symbol and do not count as running.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/fetch-datacenters.mjs`: `export function inside(ring, point)`\n- `scripts/fetch-datacenters.mjs`: `export function kindOf(tags)`\n- `src/lib/compare.ts`: `export function compareGroups(strata: Stratum[], figure: (fips: string) => number | null): Comparison | null`\n- `src/lib/compare.ts`: `export function strataFor(file: MeasuresFile, mapped: Record<string, number>, choice: { scope: string; band: 'matched' | number | null; min: number }): Stratum[]`\n- `src/lib/compare.ts`: `export function verdictOf(c: Comparison): Verdict`\n- `src/lib/compare.ts`: `export function verdictText(verdict: Verdict, mode: 'change' | 'actual', withValue: number): string`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scripts/fetch-datacenters.test.mjs",
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "data/datacenters.json",
+        "scripts/fetch-datacenters.mjs",
+        "src/app/Compare.tsx",
+        "src/app/Controls.tsx",
+        "src/app/Explorer.tsx",
+        "src/app/Groups.tsx",
+        "src/app/MeasureBar.tsx",
+        "src/app/Sources.tsx",
+        "src/app/Story.tsx",
+        "src/app/globals.css",
+        "src/app/layout.tsx",
+        "src/app/page.tsx",
+        "src/lib/compare.ts",
+        "src/lib/data.ts",
+        "src/lib/mapped.ts",
+        "src/lib/presets.ts",
+        "src/lib/saved.ts"
+      ],
+      "interface": [
+        {
+          "module": "scripts/fetch-datacenters.mjs",
+          "name": "inside",
+          "declaration": "export function inside(ring, point)"
+        },
+        {
+          "module": "scripts/fetch-datacenters.mjs",
+          "name": "kindOf",
+          "declaration": "export function kindOf(tags)"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "compareGroups",
+          "declaration": "export function compareGroups(strata: Stratum[], figure: (fips: string) => number | null): Comparison | null"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "strataFor",
+          "declaration": "export function strataFor(file: MeasuresFile, mapped: Record<string, number>, choice: { scope: string; band: 'matched' | number | null; min: number }): Stratum[]"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "verdictOf",
+          "declaration": "export function verdictOf(c: Comparison): Verdict"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "verdictText",
+          "declaration": "export function verdictText(verdict: Verdict, mode: 'change' | 'actual', withValue: number): string"
+        }
+      ],
+      "size": {
+        "sourceLines": 1025,
+        "sourceFiles": 17,
+        "testFiles": 2,
+        "bucket": "XL"
+      },
+      "landedAt": "2026-12-05T23:27:09-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-pr6",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "163f5d64e5a00685a3db463b026422f6b0dbd3cc",
+      "fix": "a97378c05018631e0818683073936d68ee2d0471",
+      "pr": 6,
+      "kind": "pull-request",
+      "cluster": "datacentersnearme#pr6",
+      "title": "A simpler page built around questions, and a wider map of data centers",
+      "statement": "# A simpler page built around questions, and a wider map of data centers\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/fetch-datacenters.mjs`: `export function inside(ring, point)`\n- `scripts/fetch-datacenters.mjs`: `export function kindOf(tags)`\n- `src/lib/compare.ts`: `export function compareGroups(strata: Stratum[], figure: (fips: string) => number | null): Comparison | null`\n- `src/lib/compare.ts`: `export function strataFor(file: MeasuresFile, mapped: Record<string, number>, choice: { scope: string; band: 'matched' | number | null; min: number }): Stratum[]`\n- `src/lib/compare.ts`: `export function verdictOf(c: Comparison): Verdict`\n- `src/lib/compare.ts`: `export function verdictText(verdict: Verdict, mode: 'change' | 'actual', withValue: number): string`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scripts/fetch-datacenters.test.mjs",
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "data/datacenters.json",
+        "scripts/fetch-datacenters.mjs",
+        "src/app/Compare.tsx",
+        "src/app/Controls.tsx",
+        "src/app/Explorer.tsx",
+        "src/app/Groups.tsx",
+        "src/app/MeasureBar.tsx",
+        "src/app/Sources.tsx",
+        "src/app/Story.tsx",
+        "src/app/globals.css",
+        "src/app/layout.tsx",
+        "src/app/page.tsx",
+        "src/lib/compare.ts",
+        "src/lib/data.ts",
+        "src/lib/mapped.ts",
+        "src/lib/presets.ts",
+        "src/lib/saved.ts"
+      ],
+      "interface": [
+        {
+          "module": "scripts/fetch-datacenters.mjs",
+          "name": "inside",
+          "declaration": "export function inside(ring, point)"
+        },
+        {
+          "module": "scripts/fetch-datacenters.mjs",
+          "name": "kindOf",
+          "declaration": "export function kindOf(tags)"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "compareGroups",
+          "declaration": "export function compareGroups(strata: Stratum[], figure: (fips: string) => number | null): Comparison | null"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "strataFor",
+          "declaration": "export function strataFor(file: MeasuresFile, mapped: Record<string, number>, choice: { scope: string; band: 'matched' | number | null; min: number }): Stratum[]"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "verdictOf",
+          "declaration": "export function verdictOf(c: Comparison): Verdict"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "verdictText",
+          "declaration": "export function verdictText(verdict: Verdict, mode: 'change' | 'actual', withValue: number): string"
+        }
+      ],
+      "size": {
+        "sourceLines": 1050,
+        "sourceFiles": 17,
+        "testFiles": 2,
+        "bucket": "XL"
+      },
+      "landedAt": "2026-12-05T23:42:09-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-pr7",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "a97378c05018631e0818683073936d68ee2d0471",
+      "fix": "4ca5c576994e44ba7f868b8207efd459ddc0e303",
+      "pr": 7,
+      "kind": "pull-request",
+      "cluster": "datacentersnearme#pr7",
+      "title": "Refresh the data on a schedule, and refuse files that look cut short",
+      "statement": "# Refresh the data on a schedule, and refuse files that look cut short\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/refresh-check.mjs`: `export const FILES`\n- `scripts/refresh-check.mjs`: `export function figuresOf(value, top = true)`\n- `scripts/refresh-check.mjs`: `export function judge(kind, before, after)`\n- `scripts/refresh-check.mjs`: `export function report(results, day)`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scripts/refresh-check.test.mjs"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/refresh.yml",
+        "README.md",
+        "scripts/refresh-check.mjs"
+      ],
+      "interface": [
+        {
+          "module": "scripts/refresh-check.mjs",
+          "name": "FILES",
+          "declaration": "export const FILES"
+        },
+        {
+          "module": "scripts/refresh-check.mjs",
+          "name": "figuresOf",
+          "declaration": "export function figuresOf(value, top = true)"
+        },
+        {
+          "module": "scripts/refresh-check.mjs",
+          "name": "judge",
+          "declaration": "export function judge(kind, before, after)"
+        },
+        {
+          "module": "scripts/refresh-check.mjs",
+          "name": "report",
+          "declaration": "export function report(results, day)"
+        }
+      ],
+      "size": {
+        "sourceLines": 156,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-13T09:33:57-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-pr10",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "3e775cc8d214e63c9b61f0ce2cb1bbb90d645a73",
+      "fix": "8643dff2e31b73f7cc5e92f17b623a5197da4f73",
+      "pr": 10,
+      "kind": "pull-request",
+      "cluster": "datacentersnearme#pr10",
+      "title": "Load the figures the view needs, not all of them",
+      "statement": "# Load the figures the view needs, not all of them\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/split-figures.mjs`: `export const OTHER_SOURCES`\n- `scripts/split-figures.mjs`: `export function writeFigures(fromDir, toDir)`\n- `src/lib/shards.ts`: `export function assemble(index: Index, shards: readonly Shard[]): MeasuresFile`\n- `src/lib/shards.ts`: `export function needed(view: Pick<View, 'measure' | 'preset' | 'home'>, index: Index): string[]`\n- `src/lib/shards.ts`: `export function split(base: MeasuresFile, extras: ExtraFile[]): { index: Index; shards: Shard[] }`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scripts/split-figures.test.mjs",
+        "src/lib/shards.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".gitignore",
+        "README.md",
+        "package.json",
+        "scripts/split-figures.mjs",
+        "src/app/Explorer.tsx",
+        "src/app/globals.css",
+        "src/lib/shards.ts"
+      ],
+      "interface": [
+        {
+          "module": "scripts/split-figures.mjs",
+          "name": "OTHER_SOURCES",
+          "declaration": "export const OTHER_SOURCES"
+        },
+        {
+          "module": "scripts/split-figures.mjs",
+          "name": "writeFigures",
+          "declaration": "export function writeFigures(fromDir, toDir)"
+        },
+        {
+          "module": "src/lib/shards.ts",
+          "name": "assemble",
+          "declaration": "export function assemble(index: Index, shards: readonly Shard[]): MeasuresFile"
+        },
+        {
+          "module": "src/lib/shards.ts",
+          "name": "needed",
+          "declaration": "export function needed(view: Pick<View, 'measure' | 'preset' | 'home'>, index: Index): string[]"
+        },
+        {
+          "module": "src/lib/shards.ts",
+          "name": "split",
+          "declaration": "export function split(base: MeasuresFile, extras: ExtraFile[]): { index: Index; shards: Shard[] }"
+        }
+      ],
+      "size": {
+        "sourceLines": 218,
+        "sourceFiles": 6,
+        "testFiles": 2,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-17T19:43:15-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-pr12",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "36ced705115f3f549a12a68aff2e7292660e1e3b",
+      "fix": "e3e9d66e00485176d68c130608c140c863dc155a",
+      "pr": 12,
+      "kind": "pull-request",
+      "cluster": "datacentersnearme#pr12",
+      "title": "Report refreshes to the platform, add AGENTS.md, load the map library on its own",
+      "statement": "# Report refreshes to the platform, add AGENTS.md, load the map library on its own\n\nBefore: a refresh run's only record was its own Actions log. The platform has a `datacentersnearme` product (migration 003) but this repo never sent it anything. There was no AGENTS.md. And `Explorer.tsx` imported maplibre-gl statically, so the whole map library (1,058,059 bytes minified, 275,565 gzipped for the locked 5.24.1) was in the page's first-load bundle: the hero, the address box and the comparison could not respond until it had downloaded and run.\n\nAfter: the refresh workflow's last step posts one `refresh` report to `/v1/products/datacentersnearme/reports`, on green and red runs. It carries ok, ranAt, the commit the data now stands at, the run URL, and figures: `datacenters`, `beingBuilt`, `counties`, `measures`, `sourcesChecked`, `sourcesUpdated`, `sourcesUnchanged`, `sourcesRejected`, `sourcesFailed`, `measuresUpdated`, plus a note naming any refused or failed source. AGENTS.md says how to run the checks and what not to touch. maplibre-gl is its own chunk. Measured from `next build` in CI: First Load JS for `/` goes from 394 kB (main) to 121 kB (this branch), and the page's own size from 291 kB to 18.4 kB. That is about 1 MB less script to download and parse before the page can respond.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/send-report.mjs`: `export function buildReport(checked, files, run)`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "scripts/send-report.test.mjs"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/refresh.yml",
+        "AGENTS.md",
+        "README.md",
+        "scripts/refresh-check.mjs",
+        "scripts/send-report.mjs",
+        "src/app/Explorer.tsx"
+      ],
+      "interface": [
+        {
+          "module": "scripts/send-report.mjs",
+          "name": "buildReport",
+          "declaration": "export function buildReport(checked, files, run)"
+        }
+      ],
+      "size": {
+        "sourceLines": 175,
+        "sourceFiles": 3,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-20T11:26:09-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-1c0d5a9",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "36ced705115f3f549a12a68aff2e7292660e1e3b",
+      "fix": "1c0d5a9a34c3cab1e14a8dead68098adfd68d19a",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr12",
+      "title": "Send a report to the platform after every refresh",
+      "statement": "# Send a report to the platform after every refresh\n\nThe refresh workflow's last step posts one report for datacentersnearme:\nwhether the run went through, the commit, the run, and counts of data\ncenters, counties, measures, and sources updated, unchanged, refused or\nfailed. It runs on red runs too, and never fails the run: with no URL or\ntoken, or a platform that does not answer, it says so in the log. A pull\nrequest's dry run prints the report instead of sending it.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `scripts/send-report.mjs`: `export function buildReport(checked, files, run)`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scripts/send-report.test.mjs"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/refresh.yml",
+        "README.md",
+        "scripts/refresh-check.mjs",
+        "scripts/send-report.mjs"
+      ],
+      "interface": [
+        {
+          "module": "scripts/send-report.mjs",
+          "name": "buildReport",
+          "declaration": "export function buildReport(checked, files, run)"
+        }
+      ],
+      "size": {
+        "sourceLines": 121,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T17:11:38+00:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-a100c4c",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "0109310ade67e68a156cecf014c9152212f535db",
+      "fix": "a100c4ce533737fc3fdc9739bb5e9a5bddaa5db1",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Component and API route tests",
+      "statement": "# Component and API route tests\n\nMeasureBar, Sources, LineChart, Story, Compare, Explorer, the page and the layout in jsdom with Testing Library, and the geocode route with fetch replaced. The map library is a stand-in that records what the explorer asks of it.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `data/datacenters.json`: `export default …`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/app/Compare.test.tsx",
+        "src/app/Explorer.test.tsx",
+        "src/app/LineChart.test.tsx",
+        "src/app/MeasureBar.test.tsx",
+        "src/app/Sources.test.tsx",
+        "src/app/Story.test.tsx",
+        "src/app/api/geocode/route.test.ts",
+        "src/app/layout.test.tsx",
+        "src/app/page.test.tsx"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [
+        {
+          "module": "data/datacenters.json",
+          "name": "default",
+          "declaration": "export default …"
+        }
+      ],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 9,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:42:37+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-cbe2a7f",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "93756ded3af2524ae5a7fe7f8c44afc83cb7c65b",
+      "fix": "cbe2a7f995e57a513782cccd683c3e2c7a14cb5d",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Unit tests for everything in src/lib",
+      "statement": "# Unit tests for everything in src/lib\n\nEdge cases for the comparison maths, county lookup, the rate limiter, the saved-view format and storage, presets, colours, the data file and the county counts, plus a regression test for the same-size suggestions.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `data/datacenters.json`: `export default …`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/lib/colors.test.ts",
+        "src/lib/compare.test.ts",
+        "src/lib/county.test.ts",
+        "src/lib/data.test.ts",
+        "src/lib/limiter.test.ts",
+        "src/lib/mapped.test.ts",
+        "src/lib/near.test.ts",
+        "src/lib/presets.test.ts",
+        "src/lib/saved.test.ts",
+        "src/lib/shards.test.ts"
+      ],
+      "testSupport": [
+        "src/test/fixtures.ts"
+      ],
+      "sourcePaths": [],
+      "interface": [
+        {
+          "module": "data/datacenters.json",
+          "name": "default",
+          "declaration": "export default …"
+        }
+      ],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 10,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:42:37+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-1f2e877",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "e730d9f306de5a7a5f63dbd73ccbf342db07e343",
+      "fix": "1f2e877218901f87add9d964744bff1ef025ae5a",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Unit tests for every fetch and refresh script",
+      "statement": "# Unit tests for every fetch and refresh script\n\nCovers retries and give-up paths with fake timers, every refusal a source can give, the files main() writes (with fs and fetch replaced), the refresh check end to end with git replaced, and the report sent to the platform.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scripts/fetch-datacenters.test.mjs",
+        "scripts/fetch-drought.test.mjs",
+        "scripts/fetch-measures.test.mjs",
+        "scripts/refresh-check.test.mjs",
+        "scripts/send-report.test.mjs",
+        "scripts/split-figures.test.mjs"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 6,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:42:37+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-3ca9de7",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "15836072b62d96d194774d98049f51f88cb47e77",
+      "fix": "3ca9de771d1fbd3eab7c82c1fbf677c0248b3713",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Correct four test expectations and two e2e selectors",
+      "statement": "# Correct four test expectations and two e2e selectors\n\nA new place is the only one that differs in that refresh-check case; the popup card is never put in the page; the sources table has topic headers too; narrow screens hide the story table's header row; and the summary text also appears in the too-few message.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scripts/refresh-check.test.mjs",
+        "src/app/Explorer.test.tsx",
+        "src/app/Sources.test.tsx"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 3,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:47:13+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-76680f3",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "6a30fb11bf3b16084cd953a8e7934150a3efdd36",
+      "fix": "76680f31170bd78e626f886715199561a8ee856b",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Keep the tests true on freshly fetched data",
+      "statement": "# Keep the tests true on freshly fetched data\n\nThe refresh job runs the unit tests on the files it just fetched. The page test had the map date written down, so the dry run on this pull request failed on a newer date; it now reads the date from the file. The county count check allows for the map changing.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `data/datacenters.json`: `export default …`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/app/page.test.tsx",
+        "src/lib/data.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [
+        {
+          "module": "data/datacenters.json",
+          "name": "default",
+          "declaration": "export default …"
+        }
+      ],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 2,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:54:55+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-d225f2d",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "76680f31170bd78e626f886715199561a8ee856b",
+      "fix": "d225f2d465d8f802d49fecdca5b677f005f0106c",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Check for a figure in one place",
+      "statement": "# Check for a figure in one place\n\ncompare.ts, shards.ts and LineChart.tsx each had their own has(). It is now\nisFigure in compare.ts and the other two import it.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/compare.ts`: `export const isFigure = (v: number | null | undefined): v is number =>`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/app/LineChart.tsx",
+        "src/lib/compare.ts",
+        "src/lib/shards.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/compare.ts",
+          "name": "isFigure",
+          "declaration": "export const isFigure = (v: number | null | undefined): v is number =>"
+        }
+      ],
+      "size": {
+        "sourceLines": 46,
+        "sourceFiles": 3,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:07:53+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-49b61d6",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "d225f2d465d8f802d49fecdca5b677f005f0106c",
+      "fix": "49b61d64c51d7d9f5f9341682192e689d3e34f40",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Work out and word a county's figure in one place",
+      "statement": "# Work out and word a county's figure in one place\n\nThe explorer and the with-and-without table each picked between the latest\nvalue and its change, and each worded it. The map legend and the chart axis\neach shortened a change the same way. figureOf, formatFigure and formatTick\nin compare.ts now do all three, and Mode names the change-or-latest choice\nthat five files spelled out.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/compare.ts`: `export function figureOf(values: Series | undefined, period: { from: number; to: number }, unit: Unit, mode: Mode): number | null`\n- `src/lib/compare.ts`: `export function formatFigure(value: number | null | undefined, unit: Unit, mode: Mode): string`\n- `src/lib/compare.ts`: `export function formatTick(value: number, unit: Unit, mode: Mode): string`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/app/Explorer.tsx",
+        "src/app/LineChart.tsx",
+        "src/app/Story.tsx",
+        "src/lib/compare.ts",
+        "src/lib/presets.ts",
+        "src/lib/saved.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/compare.ts",
+          "name": "figureOf",
+          "declaration": "export function figureOf(values: Series | undefined, period: { from: number; to: number }, unit: Unit, mode: Mode): number | null"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "formatFigure",
+          "declaration": "export function formatFigure(value: number | null | undefined, unit: Unit, mode: Mode): string"
+        },
+        {
+          "module": "src/lib/compare.ts",
+          "name": "formatTick",
+          "declaration": "export function formatTick(value: number, unit: Unit, mode: Mode): string"
+        }
+      ],
+      "size": {
+        "sourceLines": 52,
+        "sourceFiles": 6,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:08:10+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-7b1c458",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "49b61d64c51d7d9f5f9341682192e689d3e34f40",
+      "fix": "7b1c45853616672c397819e640adac3d1d8e7681",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "State the minimum for a size-by-size slice once",
+      "statement": "# State the minimum for a size-by-size slice once\n\nstrataFor and the with-and-without table both wrote out \"five with, ten\nwithout\". isComparable in compare.ts is now the one rule both use.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/compare.ts`: `export function isComparable(s: Stratum): boolean`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/lib/compare.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/app/Story.tsx",
+        "src/lib/compare.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/compare.ts",
+          "name": "isComparable",
+          "declaration": "export function isComparable(s: Stratum): boolean"
+        }
+      ],
+      "size": {
+        "sourceLines": 11,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:08:15+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-7b875cc",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "7b1c45853616672c397819e640adac3d1d8e7681",
+      "fix": "7b875cc5a0e1b1e6f410330bc6bc68dbd4f2bcb0",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Move the site row, its wording and the map shapes out of the explorer",
+      "statement": "# Move the site row, its wording and the map shapes out of the explorer\n\nThe short row the page sends was built in page.tsx and typed and unpacked in\nExplorer.tsx, with the test keeping a third copy of the type. src/lib/sites.ts\nnow owns the row (toRow, fromRow, Row), a site's name and size line, and its\nfootprint square. The search circle is circle() in near.ts. These were pure\nfunctions inside a 600-line client component; now they have tests of their\nown. The 'points' source reuses the feature builder 'underway' already had.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/near.ts`: `export function circle(origin: Place, radius: number, steps = 96): number[][]`\n- `src/lib/sites.ts`: `export function footprint(lat: number, lon: number, areaM2: number): number[][][]`\n- `src/lib/sites.ts`: `export function fromRow([lat, lon, name, operator, areaM2, id, kind]: Row): Site`\n- `src/lib/sites.ts`: `export const siteName = (s: { name: string | null; operator: string | null }): string =>`\n- `src/lib/sites.ts`: `export function siteSize(m2: number, kind: Kind = 0): string`\n- `src/lib/sites.ts`: `export function toRow(d: DataCenter): Row`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/app/Explorer.test.tsx",
+        "src/lib/near.test.ts",
+        "src/lib/sites.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "src/app/Explorer.tsx",
+        "src/app/page.tsx",
+        "src/lib/near.ts",
+        "src/lib/sites.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/near.ts",
+          "name": "circle",
+          "declaration": "export function circle(origin: Place, radius: number, steps = 96): number[][]"
+        },
+        {
+          "module": "src/lib/sites.ts",
+          "name": "footprint",
+          "declaration": "export function footprint(lat: number, lon: number, areaM2: number): number[][][]"
+        },
+        {
+          "module": "src/lib/sites.ts",
+          "name": "fromRow",
+          "declaration": "export function fromRow([lat, lon, name, operator, areaM2, id, kind]: Row): Site"
+        },
+        {
+          "module": "src/lib/sites.ts",
+          "name": "siteName",
+          "declaration": "export const siteName = (s: { name: string | null; operator: string | null }): string =>"
+        },
+        {
+          "module": "src/lib/sites.ts",
+          "name": "siteSize",
+          "declaration": "export function siteSize(m2: number, kind: Kind = 0): string"
+        },
+        {
+          "module": "src/lib/sites.ts",
+          "name": "toRow",
+          "declaration": "export function toRow(d: DataCenter): Row"
+        }
+      ],
+      "size": {
+        "sourceLines": 119,
+        "sourceFiles": 4,
+        "testFiles": 3,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:08:37+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-3e3a5fe",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "7b875cc5a0e1b1e6f410330bc6bc68dbd4f2bcb0",
+      "fix": "3e3a5fee7d717bfe6d6f460d7228fdd2d304b68f",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Name the source files once, and hold the link's measure list to them",
+      "statement": "# Name the source files once, and hold the link's measure list to them\n\nThe list of source files lived in split-figures.mjs and again in a test. It is\nnow in shards.ts beside the split it feeds, and both read it from there.\nsaved.ts keeps its own list of measure ids so an address can be checked\nbefore any figures load; a test now fails if that list and the files ever\ndisagree.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `src/lib/shards.ts`: `export const CENSUS_SOURCE`\n- `src/lib/shards.ts`: `export const OTHER_SOURCES`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "src/lib/shards.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scripts/split-figures.mjs",
+        "src/lib/shards.ts"
+      ],
+      "interface": [
+        {
+          "module": "src/lib/shards.ts",
+          "name": "CENSUS_SOURCE",
+          "declaration": "export const CENSUS_SOURCE"
+        },
+        {
+          "module": "src/lib/shards.ts",
+          "name": "OTHER_SOURCES",
+          "declaration": "export const OTHER_SOURCES"
+        }
+      ],
+      "size": {
+        "sourceLines": 12,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:08:57+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "datacentersnearme-7191bfe",
+      "repo": "mitthoma/datacentersnearme",
+      "base": "3e3a5fee7d717bfe6d6f460d7228fdd2d304b68f",
+      "fix": "7191bfed1880d7ab24e4ff725ca74165e3ae72a7",
+      "kind": "commit",
+      "cluster": "datacentersnearme#pr13",
+      "title": "Run fetch-drought.mjs the way the other scripts run",
+      "statement": "# Run fetch-drought.mjs the way the other scripts run\n\nIt decided whether it was the entry point by comparing paths and wrote\npublic/drought.json relative to wherever it was started. It now uses\nimport.meta.main and writes next to the script, like fetch-measures.mjs and\nfetch-datacenters.mjs. The workflows start it from the repo root, so the file\nlands where it always did.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "scripts/fetch-drought.test.mjs"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "scripts/fetch-drought.mjs"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 5,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:09:04+00:00",
+      "runner": "vitest",
+      "services": []
+    }
+  ],
+  "rejections": [
+    {
+      "id": "datacentersnearme-pr13",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "datacentersnearme-fa9a75a",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-3228263",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-6a30fb1",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-1583607",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-a9ed139",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-f26947a",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-95aecc2",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-0109310",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-93756de",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-e730d9f",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-571f2c3",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "datacentersnearme-361a83a",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-fed4b68",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-pr11",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-4b12729",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-3e775cc",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-6ef11a1",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-4199e9d",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-f985456",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-285cd81",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-0a6625a",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-7b7274d",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-pr3",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json dependencies. Agents cannot install packages."
+    },
+    {
+      "id": "datacentersnearme-bcd3bcc",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json dependencies. Agents cannot install packages."
+    },
+    {
+      "id": "datacentersnearme-pr2",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-d8a99ce",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-pr1",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json dependencies, package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "datacentersnearme-1db5620",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json dependencies, package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "datacentersnearme-9c0a72b",
+      "reason": "no-runner",
+      "detail": "package.json has no test script this harness can run."
+    },
+    {
+      "id": "datacentersnearme-1bf84f2",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "datacentersnearme-4e1b8f8",
+      "reason": "no-runner",
+      "detail": "package.json has no test script this harness can run."
+    }
+  ]
+}

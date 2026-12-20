@@ -1,0 +1,520 @@
+{
+  "candidates": [
+    {
+      "id": "nightshift-pr3",
+      "repo": "mitthoma/nightshift",
+      "base": "9ce9a1741d3c5f6e5295fafca57329ff1bfd4656",
+      "fix": "4d41a362c61e52686bf2ccc0be3bb2142b542ee3",
+      "pr": 3,
+      "kind": "pull-request",
+      "cluster": "nightshift#pr3",
+      "title": "Sign agent commits as the Actions bot, not as a stranger's account",
+      "statement": "# Sign agent commits as the Actions bot, not as a stranger's account",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "runner/runner.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "runner/lib.ts",
+        "runner/publish.ts"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 14,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-05T15:21:09-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "nightshift-pr8",
+      "repo": "mitthoma/nightshift",
+      "base": "875feb16aeb402aad10f7f36977ba47a4ef7fb26",
+      "fix": "3a10b92368710938f3bea9bd6716a24935a602b6",
+      "pr": 8,
+      "issue": 7,
+      "kind": "pull-request",
+      "cluster": "nightshift#pr8",
+      "title": "Cost per merged change on the scoreboard",
+      "statement": "# Cost per merged change on the scoreboard\n\n**Why**\nThe scoreboard shows cost per run. A run that opens nothing, or a pull request that is closed, still cost money.\n\n**What**\nTotal spend divided by pull requests merged, next to merged as-is, merged after edits, and closed.\n\n**Done when**\n- The figure is rebuilt from the run log by a tested function.\n- The README says what counts as merged.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `runner/render.ts`: `export function mergedCost(runs: LoggedRun[]): MergedCost`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "runner/runner.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "runner/render.ts"
+      ],
+      "interface": [
+        {
+          "module": "runner/render.ts",
+          "name": "mergedCost",
+          "declaration": "export function mergedCost(runs: LoggedRun[]): MergedCost"
+        }
+      ],
+      "size": {
+        "sourceLines": 33,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-17T19:44:25-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "nightshift-pr10",
+      "repo": "mitthoma/nightshift",
+      "base": "d949c17f77d7b9d4d3f3e998f87fcb16b683087c",
+      "fix": "abbffb5bc5b523be4a28357ed8a5e8f54c774dca",
+      "pr": 10,
+      "kind": "pull-request",
+      "cluster": "nightshift#pr10",
+      "title": "Add platform and datacentersnearme as targets, and say why nothing ran",
+      "statement": "# Add platform and datacentersnearme as targets, and say why nothing ran\n\nBefore: targets.json listed pq-tracker and grounded. When the nightly pick found nothing to do, the run went green with the agent and publish jobs skipped and the only explanation was a log line, \"No issue is waiting.\" Nothing in the summary or the README said why the scoreboard had stopped moving, which is how it has looked since Dec 13. Separately, if the run log came back with an error (a 404 or 5xx from raw.githubusercontent.com), pick.ts read it as an empty log, counted the month's spend from $0 and let the run start, even though the code right below says an unreadable log must not lift the cap.\n\nAfter: platform and datacentersnearme are in targets.json, so collect.ts reads their run records and the AWS runner stack would make a CodeBuild project for each (it is not deployed). A run that picks nothing writes the reason to its job summary: \"Nothing ran: no open issue in mitthoma/grounded is labeled `nightshift`\", or the labeled issues it refused with the reason for each, or the cap. The scoreboard gets one \"Queued\" line counting, per target, the open issues an agent would actually take. An error answer from the run log now fails the pick instead of counting as $0.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `runner/pick.ts`: `export function idleSummary(repo: string, skipped: Array<{ number: number; why: string }>): string`\n- `runner/render.ts`: `export function queueText(queue: Queued[], label: string): string`\n- `runner/collect.ts`: `export function waiting(repo: string, issues: Issue[]): number`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "runner/runner.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "runner/collect.ts",
+        "runner/lib.ts",
+        "runner/pick.ts",
+        "runner/render.ts",
+        "targets.json"
+      ],
+      "interface": [
+        {
+          "module": "runner/pick.ts",
+          "name": "idleSummary",
+          "declaration": "export function idleSummary(repo: string, skipped: Array<{ number: number; why: string }>): string"
+        },
+        {
+          "module": "runner/render.ts",
+          "name": "queueText",
+          "declaration": "export function queueText(queue: Queued[], label: string): string"
+        },
+        {
+          "module": "runner/collect.ts",
+          "name": "waiting",
+          "declaration": "export function waiting(repo: string, issues: Issue[]): number"
+        }
+      ],
+      "size": {
+        "sourceLines": 77,
+        "sourceFiles": 5,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T11:26:20-06:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "nightshift-3a89586",
+      "repo": "mitthoma/nightshift",
+      "base": "88f95cf9ef246bd65a7b90a7b4d49a8a74a49043",
+      "fix": "3a895867bc98abccf78bc720b7da7094dc432806",
+      "kind": "commit",
+      "cluster": "nightshift#pr10",
+      "title": "Say why nothing ran",
+      "statement": "# Say why nothing ran\n\npick.ts writes the reason to the job summary: no labeled issue, labeled\nissues it refused and why, or the monthly cap. collect.ts adds a Queued\nline under the scoreboard with how many issues each target has that an\nagent would take.\n\nAlso stop reading an error answer from the run log as an empty log. It\ncounted the month's spend from zero and let a run start past the cap.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `runner/pick.ts`: `export function idleSummary(repo: string, skipped: Array<{ number: number; why: string }>): string`\n- `runner/render.ts`: `export function queueText(queue: Queued[], label: string): string`\n- `runner/collect.ts`: `export function waiting(repo: string, issues: Issue[]): number`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "runner/runner.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "README.md",
+        "runner/collect.ts",
+        "runner/lib.ts",
+        "runner/pick.ts",
+        "runner/render.ts"
+      ],
+      "interface": [
+        {
+          "module": "runner/pick.ts",
+          "name": "idleSummary",
+          "declaration": "export function idleSummary(repo: string, skipped: Array<{ number: number; why: string }>): string"
+        },
+        {
+          "module": "runner/render.ts",
+          "name": "queueText",
+          "declaration": "export function queueText(queue: Queued[], label: string): string"
+        },
+        {
+          "module": "runner/collect.ts",
+          "name": "waiting",
+          "declaration": "export function waiting(repo: string, issues: Issue[]): number"
+        }
+      ],
+      "size": {
+        "sourceLines": 73,
+        "sourceFiles": 4,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T17:11:18+00:00",
+      "runner": "node-test",
+      "services": []
+    },
+    {
+      "id": "nightshift-84f55a3",
+      "repo": "mitthoma/nightshift",
+      "base": "eeb21b6486f5d554b7babc75942b355f8f5b7d35",
+      "fix": "84f55a3569fafaac3510c1ac0c298d2463f2766d",
+      "kind": "commit",
+      "cluster": "nightshift#pr11",
+      "title": "Unit tests for every runner module and the AWS stacks",
+      "statement": "# Unit tests for every runner module and the AWS stacks\n\nOne test file per module, with fetch replaced by a table of answers and git run in throwaway repositories. Covers pick and the spend cap, the guard, the ledger, checks, the prompt, the record, publish against a local bare repository, collect, and everything rendered. infra gets tests for the Lambda handler with the AWS SDK mocked, and more template checks.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "runner/checks.test.ts",
+        "runner/collect.test.ts",
+        "runner/guard.test.ts",
+        "runner/ledger.test.ts",
+        "runner/lib.test.ts",
+        "runner/pick.test.ts",
+        "runner/prompt.test.ts",
+        "runner/publish.test.ts",
+        "runner/record.test.ts",
+        "runner/render.test.ts"
+      ],
+      "testSupport": [
+        "infra/lambda/dispatch.test.mjs",
+        "infra/test/aws-sdk-stub.mjs",
+        "infra/test/stacks.test.ts",
+        "runner/test/helpers.ts",
+        "runner/test/setup.ts"
+      ],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 10,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:40:17+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "nightshift-53e9140",
+      "repo": "mitthoma/nightshift",
+      "base": "7eccb850c88bf867f521d05318b6263ec28ea94c",
+      "fix": "53e91407c75b0f3aa6ac79465c91b0b14990e287",
+      "kind": "commit",
+      "cluster": "nightshift#pr11",
+      "title": "Move line parsing into lib so checks.ts no longer imports the prompt module",
+      "statement": "# Move line parsing into lib so checks.ts no longer imports the prompt module\n\nchecks.ts, record.ts and publish.ts each parsed a multi-line workflow input\ntheir own way, and checks.ts reached into prompt.ts for it. One helper,\nlines(), now lives in lib.ts next to env() and is tested there.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `runner/lib.ts`: `export function lines(text: string): string[]`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "runner/lib.test.ts",
+        "runner/prompt.test.ts",
+        "runner/runner.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "runner/checks.ts",
+        "runner/lib.ts",
+        "runner/prompt.ts",
+        "runner/publish.ts",
+        "runner/record.ts"
+      ],
+      "interface": [
+        {
+          "module": "runner/lib.ts",
+          "name": "lines",
+          "declaration": "export function lines(text: string): string[]"
+        }
+      ],
+      "size": {
+        "sourceLines": 26,
+        "sourceFiles": 5,
+        "testFiles": 3,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:07:39+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "nightshift-1885669",
+      "repo": "mitthoma/nightshift",
+      "base": "53e91407c75b0f3aa6ac79465c91b0b14990e287",
+      "fix": "188566914dcc7d589a53d0297242f24efdbea8cf",
+      "kind": "commit",
+      "cluster": "nightshift#pr11",
+      "title": "Keep shared constants and types in lib.ts and types.ts",
+      "statement": "# Keep shared constants and types in lib.ts and types.ts\n\npublish.ts and collect.ts imported LABEL and the Issue type from pick.ts,\na script with its own entry point. Both now live with the other shared\npieces. collect.ts tells the agent's commits apart by COMMIT_NAME instead\nof a second copy of the string.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `runner/lib.ts`: `export const LABEL`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "runner/pick.test.ts",
+        "runner/runner.test.ts"
+      ],
+      "testSupport": [
+        "runner/test/helpers.ts"
+      ],
+      "sourcePaths": [
+        "runner/collect.ts",
+        "runner/lib.ts",
+        "runner/pick.ts",
+        "runner/publish.ts",
+        "runner/types.ts"
+      ],
+      "interface": [
+        {
+          "module": "runner/lib.ts",
+          "name": "LABEL",
+          "declaration": "export const LABEL"
+        }
+      ],
+      "size": {
+        "sourceLines": 44,
+        "sourceFiles": 5,
+        "testFiles": 2,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:07:50+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "nightshift-3531cff",
+      "repo": "mitthoma/nightshift",
+      "base": "188566914dcc7d589a53d0297242f24efdbea8cf",
+      "fix": "3531cff7b0f583adced29fecf5a4b45e1cef3a1a",
+      "kind": "commit",
+      "cluster": "nightshift#pr11",
+      "title": "Share the trigger mapping and the missing-report text between record.ts and publish.ts",
+      "statement": "# Share the trigger mapping and the missing-report text between record.ts and publish.ts\n\nBoth scripts mapped the Actions event name to schedule/manual and both\nspelled out the placeholder report. publish.ts also wrote the job summary\nby hand instead of through summary(). Same output, one copy of each.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `runner/lib.ts`: `export function triggerOf(eventName: string): RunRecord['trigger']`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "runner/lib.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "runner/lib.ts",
+        "runner/publish.ts",
+        "runner/record.ts",
+        "runner/render.ts"
+      ],
+      "interface": [
+        {
+          "module": "runner/lib.ts",
+          "name": "triggerOf",
+          "declaration": "export function triggerOf(eventName: string): RunRecord['trigger']"
+        }
+      ],
+      "size": {
+        "sourceLines": 28,
+        "sourceFiles": 4,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:07:57+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "nightshift-e44952b",
+      "repo": "mitthoma/nightshift",
+      "base": "3531cff7b0f583adced29fecf5a4b45e1cef3a1a",
+      "fix": "e44952bd067366224abeb8f40151c5d9a3d3cd90",
+      "kind": "commit",
+      "cluster": "nightshift#pr11",
+      "title": "Pull the spend-cap read out of pick.ts main into monthSpend()",
+      "statement": "# Pull the spend-cap read out of pick.ts main into monthSpend()\n\nThe try/catch around the log read also wrapped the summary and output\nwrites, so a failure there would have been reported as an unreadable log.\nThe read is now its own function with its own error, and the row type is\nnamed instead of borrowed through Parameters<>. Messages are unchanged.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `runner/pick.ts`: `export async function monthSpend(logUrl: string, now: Date): Promise<number>`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "runner/pick.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "runner/pick.ts"
+      ],
+      "interface": [
+        {
+          "module": "runner/pick.ts",
+          "name": "monthSpend",
+          "declaration": "export async function monthSpend(logUrl: string, now: Date): Promise<number>"
+        }
+      ],
+      "size": {
+        "sourceLines": 48,
+        "sourceFiles": 1,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:08:14+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "nightshift-396b5f6",
+      "repo": "mitthoma/nightshift",
+      "base": "e44952bd067366224abeb8f40151c5d9a3d3cd90",
+      "fix": "396b5f695cb7cad12fa5e1390d7be1900ce1de08",
+      "kind": "commit",
+      "cluster": "nightshift#pr11",
+      "title": "Use the shared test factories in runner.test.ts",
+      "statement": "# Use the shared test factories in runner.test.ts\n\nrunner.test.ts carried its own copies of the issue and run record\nfactories that runner/test/helpers.ts already has, and defined the same\nlogged-run helper twice. It now imports them.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "runner/runner.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:08:20+00:00",
+      "runner": "vitest",
+      "services": []
+    }
+  ],
+  "rejections": [
+    {
+      "id": "nightshift-pr11",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "nightshift-5857fa3",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-7eccb85",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-572981e",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-2af4c98",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-67da460",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-28177d4",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-eeb21b6",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-dbe4ee6",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-6788478",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "nightshift-88f95cf",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-pr9",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-ab32d3b",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-875feb1",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-pr4",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-4465ea6",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-ba4cd70",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-cca9d10",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-3de8edc",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-96a58e0",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-pr2",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-e97b429",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-f51fb9b",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-f98d85f",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "nightshift-pr1",
+      "reason": "runner-changed",
+      "detail": "The change moved the tests to node-test."
+    },
+    {
+      "id": "nightshift-7b981f5",
+      "reason": "runner-changed",
+      "detail": "The change moved the tests to node-test."
+    }
+  ]
+}

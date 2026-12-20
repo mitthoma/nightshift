@@ -1,0 +1,691 @@
+{
+  "candidates": [
+    {
+      "id": "grounded-4471cd0",
+      "repo": "mitthoma/grounded",
+      "base": "0bfc33012671748cfd9f49363011ab3bfac76331",
+      "fix": "4471cd0ca6354d59124a57e83e406eeba2f70d9c",
+      "kind": "commit",
+      "cluster": "grounded#pr12",
+      "title": "Run both models in the deployed function",
+      "statement": "# Run both models in the deployed function\n\nThe live site searched by words only. The model runtime as installed is\n548 MB, most of it GPU libraries and builds for other platforms, and a\nserverless function may be 250.\n\n`npm run build:function` keeps the runtime, cuts it down to the two files\n64-bit Linux loads, and packs both downloaded models in beside it. The\nfunction comes to 122 MB. A size check fails the build over 200.\n\nA model that is already on disk is now loaded from disk without touching\nthe network. That is what lets the function start with a read-only disk\nand no dependency on the model hub. A fresh checkout still downloads once.\n\nGET /api/models says which search a deployment has, and loads the models\ndoing it. The page calls it on arrival so the first question does not wait\nfor the loading.\n\nThe plain `npm run build` is unchanged: no runtime, words only, 2.8 MB.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `engine/models.ts`: `export function isOnDisk(cacheDir: string | null | undefined, model: string): boolean`\n- `engine/models.ts`: `export async function withModel<T>(model: string, load: (runtime: Runtime, options: LoadOptions) => Promise<T>, runtime?: Runtime): Promise<T>`\n- `engine/models.ts`: `export const WEIGHTS`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/models.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/ci.yml",
+        ".gitignore",
+        "app/pages/index.vue",
+        "engine/embed.ts",
+        "engine/models.ts",
+        "engine/rerank.ts",
+        "nuxt.config.ts",
+        "package.json",
+        "scripts/function-size.ts",
+        "scripts/models.ts",
+        "server/api/models.get.ts",
+        "server/no-models.ts",
+        "vercel.json"
+      ],
+      "interface": [
+        {
+          "module": "engine/models.ts",
+          "name": "isOnDisk",
+          "declaration": "export function isOnDisk(cacheDir: string | null | undefined, model: string): boolean"
+        },
+        {
+          "module": "engine/models.ts",
+          "name": "withModel",
+          "declaration": "export async function withModel<T>(model: string, load: (runtime: Runtime, options: LoadOptions) => Promise<T>, runtime?: Runtime): Promise<T>"
+        },
+        {
+          "module": "engine/models.ts",
+          "name": "WEIGHTS",
+          "declaration": "export const WEIGHTS"
+        }
+      ],
+      "size": {
+        "sourceLines": 204,
+        "sourceFiles": 12,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-17T21:16:26-06:00",
+      "runner": "jest",
+      "services": []
+    },
+    {
+      "id": "grounded-6b29fbe",
+      "repo": "mitthoma/grounded",
+      "base": "0bfc33012671748cfd9f49363011ab3bfac76331",
+      "fix": "6b29fbecd75cef0fbcea933d6913c316d1cf1784",
+      "kind": "commit",
+      "cluster": "grounded#pr13",
+      "title": "Send each scoring run to the platform",
+      "statement": "# Send each scoring run to the platform\n\nThe scores lived in a CI log and an artifact that expires. A slow slide\nover a month would not be seen.\n\nAfter the morning refresh scores both question sets, it now sends one\nreport to mitthoma/platform: the figures from both sets, the commit, and\na link to the run. Only from main. A failed run is sent marked as failed.\nA report that cannot be sent is a warning and does not fail the run.\n\nWithout PLATFORM_URL and PLATFORM_REPORT_TOKEN it prints what it would\nhave sent, which is the state today.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `engine/report.ts`: `export function buildReport(files: ScoreFile[], run: { ok: boolean; commit?: string; url?: string }): Report`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/report.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/refresh.yml",
+        ".vercel/output/config.json",
+        ".vercel/output/functions/__fallback.func/.vc-config.json",
+        ".vercel/output/functions/__fallback.func/chunks/_/engine.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/_/engine.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/_/error-template.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/_/error-template.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/_/vue-cjs.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/_/vue.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/_/vue.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-404-BNsKpdBL.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-404-BNsKpdBL.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-404-styles.D-4aRAwn.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-404-styles.D-4aRAwn.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-500-BhFYhQJI.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-500-BhFYhQJI.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-500-styles.Cf3CSmKC.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-500-styles.Cf3CSmKC.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/head-DgVG21kl.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/head-DgVG21kl.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/pages-CWR4qdV0.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/pages-CWR4qdV0.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/nitro/nitro.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/nitro/nitro.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/ask.post.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/ask.post.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/health.get.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/health.get.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/models.get.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/models.get.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/sources.get.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/sources.get.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/renderer.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/renderer.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/entry.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/entry.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/precomputed.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/precomputed.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/styles.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/styles.mjs.map",
+        ".vercel/output/functions/__fallback.func/index.mjs",
+        ".vercel/output/functions/__fallback.func/index.mjs.map",
+        ".vercel/output/functions/__fallback.func/package.json",
+        ".vercel/output/functions/__nuxt_error.func",
+        ".vercel/output/functions/__nuxt_island/[...].func",
+        ".vercel/output/functions/api/ask.func",
+        ".vercel/output/functions/api/health.func",
+        ".vercel/output/functions/api/models.func",
+        ".vercel/output/functions/api/sources.func",
+        ".vercel/output/functions/index.func",
+        ".vercel/output/nitro.json",
+        ".vercel/output/static/_nuxt/BZ_Z0knD.js",
+        ".vercel/output/static/_nuxt/CusWBcCa.js",
+        ".vercel/output/static/_nuxt/D-UpxssT.js",
+        ".vercel/output/static/_nuxt/builds/latest.json",
+        ".vercel/output/static/_nuxt/builds/meta/d3eddfba-2f38-4d3f-ab1c-c4ece5c53061.json",
+        ".vercel/output/static/_nuxt/entry.CWymBk6p.css",
+        ".vercel/output/static/_nuxt/error-404.DpKY_dMl.css",
+        ".vercel/output/static/_nuxt/error-500.CmR4p1fc.css",
+        ".vercel/output/static/_nuxt/instrument-sans-latin-ext-wght-normal.B5bTHO_g.woff2",
+        ".vercel/output/static/_nuxt/instrument-sans-latin-wght-normal.BbzFLZTg.woff2",
+        ".vercel/output/static/_nuxt/mWtwPfkL.js",
+        ".vercel/output/static/_nuxt/source-serif-4-cyrillic-ext-wght-normal.DHTKMUil.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-cyrillic-wght-normal.B1g8a0vD.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-greek-wght-normal.BpXpdlRW.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-latin-ext-wght-normal.BVZ5su8S.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-latin-wght-normal.DMe4EKeb.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-vietnamese-wght-normal.BsaNuasd.woff2",
+        ".vercel/output/static/_nuxt/wKTHRM22.js",
+        "README.md",
+        "engine/report.ts",
+        "package.json",
+        "scripts/report.ts"
+      ],
+      "interface": [
+        {
+          "module": "engine/report.ts",
+          "name": "buildReport",
+          "declaration": "export function buildReport(files: ScoreFile[], run: { ok: boolean; commit?: string; url?: string }): Report"
+        }
+      ],
+      "size": {
+        "sourceLines": 96,
+        "sourceFiles": 3,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-17T21:29:07-06:00",
+      "runner": "jest",
+      "services": []
+    },
+    {
+      "id": "grounded-pr12",
+      "repo": "mitthoma/grounded",
+      "base": "0bfc33012671748cfd9f49363011ab3bfac76331",
+      "fix": "1cee7a8659725cc50aa215046b495050859ede84",
+      "pr": 12,
+      "issue": 9,
+      "kind": "pull-request",
+      "cluster": "grounded#pr12",
+      "title": "Run the two models in the deployed function",
+      "statement": "# Run the two models in the deployed function\n\n**Why**\nThe deployed site searches by words only: 71% right passage first on the held-out set, against 88% with the models.\n\n**What**\nTry the WebAssembly runtime with the two model files shipped in the build, and measure cold start and size on Vercel. If it does not fit, say so here with the numbers and close this.\n\n**Done when**\n- Either the deployed site reports \"words and meaning\", or this issue records why not.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `engine/models.ts`: `export function isOnDisk(cacheDir: string | null | undefined, model: string): boolean`\n- `engine/models.ts`: `export async function withModel<T>(model: string, load: (runtime: Runtime, options: LoadOptions) => Promise<T>, runtime?: Runtime): Promise<T>`\n- `engine/models.ts`: `export const WEIGHTS`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "test/models.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/ci.yml",
+        ".gitignore",
+        "README.md",
+        "app/pages/index.vue",
+        "engine/embed.ts",
+        "engine/models.ts",
+        "engine/rerank.ts",
+        "nuxt.config.ts",
+        "package.json",
+        "scripts/function-size.ts",
+        "scripts/models.ts",
+        "server/api/models.get.ts",
+        "server/no-models.ts",
+        "vercel.json"
+      ],
+      "interface": [
+        {
+          "module": "engine/models.ts",
+          "name": "isOnDisk",
+          "declaration": "export function isOnDisk(cacheDir: string | null | undefined, model: string): boolean"
+        },
+        {
+          "module": "engine/models.ts",
+          "name": "withModel",
+          "declaration": "export async function withModel<T>(model: string, load: (runtime: Runtime, options: LoadOptions) => Promise<T>, runtime?: Runtime): Promise<T>"
+        },
+        {
+          "module": "engine/models.ts",
+          "name": "WEIGHTS",
+          "declaration": "export const WEIGHTS"
+        }
+      ],
+      "size": {
+        "sourceLines": 210,
+        "sourceFiles": 12,
+        "testFiles": 1,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-17T21:33:34-06:00",
+      "runner": "jest",
+      "services": []
+    },
+    {
+      "id": "grounded-pr13",
+      "repo": "mitthoma/grounded",
+      "base": "1cee7a8659725cc50aa215046b495050859ede84",
+      "fix": "d064d5591f1ef8ca993c1d88cbe56bf99a388b16",
+      "pr": 13,
+      "kind": "pull-request",
+      "cluster": "grounded#pr13",
+      "title": "Send each scoring run to the platform",
+      "statement": "# Send each scoring run to the platform\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `engine/report.ts`: `export function buildReport(files: ScoreFile[], run: { ok: boolean; commit?: string; url?: string }): Report`",
+      "statementSource": "pull-request",
+      "hiddenTests": [
+        "test/report.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/refresh.yml",
+        ".vercel/output/config.json",
+        ".vercel/output/functions/__fallback.func/.vc-config.json",
+        ".vercel/output/functions/__fallback.func/chunks/_/engine.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/_/engine.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/_/error-template.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/_/error-template.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/_/vue-cjs.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/_/vue.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/_/vue.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-404-BNsKpdBL.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-404-BNsKpdBL.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-404-styles.D-4aRAwn.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-404-styles.D-4aRAwn.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-500-BhFYhQJI.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-500-BhFYhQJI.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-500-styles.Cf3CSmKC.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/error-500-styles.Cf3CSmKC.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/head-DgVG21kl.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/head-DgVG21kl.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/build/pages-CWR4qdV0.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/build/pages-CWR4qdV0.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/nitro/nitro.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/nitro/nitro.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/ask.post.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/ask.post.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/health.get.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/health.get.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/models.get.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/models.get.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/sources.get.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/api/sources.get.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/routes/renderer.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/routes/renderer.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/entry.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/entry.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/precomputed.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/precomputed.mjs.map",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/styles.mjs",
+        ".vercel/output/functions/__fallback.func/chunks/virtual/styles.mjs.map",
+        ".vercel/output/functions/__fallback.func/index.mjs",
+        ".vercel/output/functions/__fallback.func/index.mjs.map",
+        ".vercel/output/functions/__fallback.func/package.json",
+        ".vercel/output/functions/__nuxt_error.func",
+        ".vercel/output/functions/__nuxt_island/[...].func",
+        ".vercel/output/functions/api/ask.func",
+        ".vercel/output/functions/api/health.func",
+        ".vercel/output/functions/api/models.func",
+        ".vercel/output/functions/api/sources.func",
+        ".vercel/output/functions/index.func",
+        ".vercel/output/nitro.json",
+        ".vercel/output/static/_nuxt/BZ_Z0knD.js",
+        ".vercel/output/static/_nuxt/CusWBcCa.js",
+        ".vercel/output/static/_nuxt/D-UpxssT.js",
+        ".vercel/output/static/_nuxt/builds/latest.json",
+        ".vercel/output/static/_nuxt/builds/meta/d3eddfba-2f38-4d3f-ab1c-c4ece5c53061.json",
+        ".vercel/output/static/_nuxt/entry.CWymBk6p.css",
+        ".vercel/output/static/_nuxt/error-404.DpKY_dMl.css",
+        ".vercel/output/static/_nuxt/error-500.CmR4p1fc.css",
+        ".vercel/output/static/_nuxt/instrument-sans-latin-ext-wght-normal.B5bTHO_g.woff2",
+        ".vercel/output/static/_nuxt/instrument-sans-latin-wght-normal.BbzFLZTg.woff2",
+        ".vercel/output/static/_nuxt/mWtwPfkL.js",
+        ".vercel/output/static/_nuxt/source-serif-4-cyrillic-ext-wght-normal.DHTKMUil.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-cyrillic-wght-normal.B1g8a0vD.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-greek-wght-normal.BpXpdlRW.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-latin-ext-wght-normal.BVZ5su8S.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-latin-wght-normal.DMe4EKeb.woff2",
+        ".vercel/output/static/_nuxt/source-serif-4-vietnamese-wght-normal.BsaNuasd.woff2",
+        ".vercel/output/static/_nuxt/wKTHRM22.js",
+        "README.md",
+        "engine/report.ts",
+        "package.json",
+        "scripts/report.ts"
+      ],
+      "interface": [
+        {
+          "module": "engine/report.ts",
+          "name": "buildReport",
+          "declaration": "export function buildReport(files: ScoreFile[], run: { ok: boolean; commit?: string; url?: string }): Report"
+        }
+      ],
+      "size": {
+        "sourceLines": 94,
+        "sourceFiles": 3,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-17T21:42:19-06:00",
+      "runner": "jest",
+      "services": []
+    },
+    {
+      "id": "grounded-pr17",
+      "repo": "mitthoma/grounded",
+      "base": "d064d5591f1ef8ca993c1d88cbe56bf99a388b16",
+      "fix": "f86fdc31519c134d11f3e3b2d5b2668f266e564e",
+      "pr": 17,
+      "issue": 14,
+      "kind": "pull-request",
+      "cluster": "grounded#pr17",
+      "title": "Say when the database is connected but empty, instead of answering 500",
+      "statement": "# Say when the database is connected but empty, instead of answering 500\n\n**Why**\nA database that is connected but has never been filled has no tables. `GET /api/sources` then answers 500 \"Server Error\", and a question fails with no reason given. That is the state of every new deployment between attaching the database and the first refresh, and I hit it on December 17. A 500 says something is broken. Nothing is; it is empty.\n\n**What**\n- When the tables do not exist, or exist with no passages, the routes say so: 503 with \"The database is connected but nothing has been loaded yet.\"\n- `GET /api/sources`, `POST /api/ask` and `GET /api/health` all tell the two cases apart: no database connected (the existing message) and connected but empty (the new one).\n- Put the check in `engine/` or `server/utils/` as a function that can be tested without Nuxt, and test it against a database with no tables and against one with tables and no rows.\n\n**Done when**\n- A fresh database with no migrations applied gives the new 503 from all three routes, never a 500.\n- A filled database behaves exactly as now.\n- No other database error is turned into this message. A real failure still answers 500.\n\n**Leave alone**\n`evals/`, `corpus/sources.json`, the migrations.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `engine/stream.ts`: `export function shape(answer: Answer, check: Check, hits: Hit[]): Shaped`\n- `engine/function-size.ts`: `export function checkFunction(dir: string, limitMb: number = LIMIT_MB): FunctionSize`\n- `engine/db.ts`: `export async function readiness(db: Db): Promise<'ready' | 'empty'>`\n- `engine/db.ts`: `export function withFullVerification(url: string): string`",
+      "statementSource": "issue",
+      "hiddenTests": [
+        "test/answer.test.ts",
+        "test/function-size.test.ts",
+        "test/ready.test.ts"
+      ],
+      "testSupport": [
+        "test/helpers.ts"
+      ],
+      "sourcePaths": [
+        "README.md",
+        "engine/db.ts",
+        "engine/function-size.ts",
+        "engine/stream.ts",
+        "scripts/function-size.ts",
+        "server/api/answer.get.ts",
+        "server/api/ask.post.ts",
+        "server/api/health.get.ts",
+        "server/api/sources.get.ts",
+        "server/utils/engine.ts"
+      ],
+      "interface": [
+        {
+          "module": "engine/stream.ts",
+          "name": "shape",
+          "declaration": "export function shape(answer: Answer, check: Check, hits: Hit[]): Shaped"
+        },
+        {
+          "module": "engine/function-size.ts",
+          "name": "checkFunction",
+          "declaration": "export function checkFunction(dir: string, limitMb: number = LIMIT_MB): FunctionSize"
+        },
+        {
+          "module": "engine/db.ts",
+          "name": "readiness",
+          "declaration": "export async function readiness(db: Db): Promise<'ready' | 'empty'>"
+        },
+        {
+          "module": "engine/db.ts",
+          "name": "withFullVerification",
+          "declaration": "export function withFullVerification(url: string): string"
+        }
+      ],
+      "size": {
+        "sourceLines": 278,
+        "sourceFiles": 9,
+        "testFiles": 3,
+        "bucket": "L"
+      },
+      "landedAt": "2026-12-20T11:25:12-06:00",
+      "runner": "jest",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "grounded-72852e8",
+      "repo": "mitthoma/grounded",
+      "base": "36089f6024f31a9963bb5c460698c06a2f809d19",
+      "fix": "72852e846198fae8ab60d937ccbf09b8fde60cb9",
+      "kind": "commit",
+      "cluster": "grounded#pr18",
+      "title": "Unit tests for every engine module, route, script and the page",
+      "statement": "# Unit tests for every engine module, route, script and the page\n\nEngine modules get their edge cases: chunking limits and fences, sentence\nends, stemming, fusion ties, every way an answer can decline, the check,\nthe stream's shape, scoring, the report, the function size check, model\nloading with the runtime replaced, fetching with fetch replaced, and the\npg adapter with the driver replaced.\n\nThe five routes run on a real h3 server with Nitro's auto-imports set from\nh3, covering no database, an empty one, one that is down, the 400s, the\nshared 429 allowance, and failures that must not leak detail.\n\nThe scripts run as npm would run them, with the database, the models and\nfetch swapped out. The page is mounted in happy-dom with useFetch and\nfetch replaced, including frames split across reads.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `app/app.vue`: `export default …`\n- `app/pages/index.vue`: `export default …`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/answer.test.ts",
+        "test/app/page.test.ts",
+        "test/db.test.ts",
+        "test/embed.test.ts",
+        "test/fetch.test.ts",
+        "test/function-size.test.ts",
+        "test/limiter.test.ts",
+        "test/models.test.ts",
+        "test/no-models.test.ts",
+        "test/report.test.ts",
+        "test/rerank.test.ts",
+        "test/scripts.test.ts",
+        "test/server/routes.test.ts",
+        "test/store.test.ts",
+        "test/text.test.ts"
+      ],
+      "testSupport": [
+        "test/app/shims.d.ts",
+        "test/server/globals.d.ts",
+        "test/server/h3.ts"
+      ],
+      "sourcePaths": [],
+      "interface": [
+        {
+          "module": "app/app.vue",
+          "name": "default",
+          "declaration": "export default …"
+        },
+        {
+          "module": "app/pages/index.vue",
+          "name": "default",
+          "declaration": "export default …"
+        }
+      ],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 15,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:38:36+00:00",
+      "runner": "vitest",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "grounded-0dde0c6",
+      "repo": "mitthoma/grounded",
+      "base": "3b76f51e1bb17750ad1e4417f4e9dc4bdbabe800",
+      "fix": "0dde0c6e03f067886f8ba8efa80f8ee478fa641e",
+      "kind": "commit",
+      "cluster": "grounded#pr18",
+      "title": "Tests: words-only declines, the models request, artifact actions on Node 24",
+      "statement": "# Tests: words-only declines, the models request, artifact actions on Node 24\n\nSearching by words alone, a question that shares no word with any passage\nfinds nothing, so it is declined as not close rather than by its words. The\ntests now say so, and check the naming of unknown words with a question\nthat shares some. The arrival test waits for the models request itself\ninstead of for an idle network.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/scripts.test.ts",
+        "test/server/routes.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        ".github/workflows/ci.yml"
+      ],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 2,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T17:43:25+00:00",
+      "runner": "vitest",
+      "services": [
+        "postgres"
+      ]
+    },
+    {
+      "id": "grounded-cc95164",
+      "repo": "mitthoma/grounded",
+      "base": "8aac8e5e0fc75175119e7893440dcf085eb04b37",
+      "fix": "cc95164414a8510d28e216eaee546b28f9d23157",
+      "kind": "commit",
+      "cluster": "grounded#pr18",
+      "title": "Eval: the rule for a question to look at lives in the engine",
+      "statement": "# Eval: the rule for a question to look at lives in the engine\n\nThe script worked out which questions went wrong, and why, in two copies\nof the same condition, over rows typed as loose records and cast back.\nThat rule is now mistake() in engine/eval.ts, tested on its own, and the\nscript's rows have a type.\n\nYour change will be checked by tests you cannot see. They import these names, which do not exist yet, so use exactly these names and modules:\n\n- `engine/eval.ts`: `export function mistake(row: Row): string | null`",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/answer.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [
+        "engine/eval.ts",
+        "scripts/eval.ts"
+      ],
+      "interface": [
+        {
+          "module": "engine/eval.ts",
+          "name": "mistake",
+          "declaration": "export function mistake(row: Row): string | null"
+        }
+      ],
+      "size": {
+        "sourceLines": 38,
+        "sourceFiles": 2,
+        "testFiles": 1,
+        "bucket": "M"
+      },
+      "landedAt": "2026-12-20T18:08:22+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "grounded-f892f98",
+      "repo": "mitthoma/grounded",
+      "base": "8d0a5e1bbaac9bdab2ecc7bae3ce3c01eb46dfbc",
+      "fix": "f892f9897ab2891da9db319896ca1c7991e31258",
+      "kind": "commit",
+      "cluster": "grounded#pr18",
+      "title": "Tests: reorder's tests are all in rerank.test.ts",
+      "statement": "# Tests: reorder's tests are all in rerank.test.ts\n\nOne of them sat in store.test.ts, away from the module and from the other\ntwo.",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/rerank.test.ts",
+        "test/store.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 2,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:08:36+00:00",
+      "runner": "vitest",
+      "services": []
+    },
+    {
+      "id": "grounded-774e94c",
+      "repo": "mitthoma/grounded",
+      "base": "137e66a42ccd0800499b8e01c02ca9023e1b7d25",
+      "fix": "774e94ce732b7ec374ab4c8f7ba6af31c85f7865",
+      "kind": "commit",
+      "cluster": "grounded#pr18",
+      "title": "Tests: an unknown figure in a score file, now that the summary is typed",
+      "statement": "# Tests: an unknown figure in a score file, now that the summary is typed",
+      "statementSource": "commit",
+      "hiddenTests": [
+        "test/report.test.ts"
+      ],
+      "testSupport": [],
+      "sourcePaths": [],
+      "interface": [],
+      "size": {
+        "sourceLines": 0,
+        "sourceFiles": 0,
+        "testFiles": 1,
+        "bucket": "S"
+      },
+      "landedAt": "2026-12-20T18:13:08+00:00",
+      "runner": "vitest",
+      "services": []
+    }
+  ],
+  "rejections": [
+    {
+      "id": "grounded-pr18",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "grounded-1ece0e3",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-137e66a",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-eed103b",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-8d0a5e1",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-b7b9aaa",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-ad9c5fb",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-8aac8e5",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-2c65f9c",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-1f45e66",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-2562ae2",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-3b76f51",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-d43eae8",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-7f9564d",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-36089f6",
+      "reason": "new-dependency",
+      "detail": "The fix changed package.json devDependencies. Agents cannot install packages."
+    },
+    {
+      "id": "grounded-8fda8e9",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-951a583",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-pr10",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-pr11",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-99e627a",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-12e4540",
+      "reason": "no-hidden-tests",
+      "detail": "The change adds or edits no test file the root package runs."
+    },
+    {
+      "id": "grounded-pr1",
+      "reason": "too-large",
+      "detail": "2563 non-test lines changed."
+    },
+    {
+      "id": "grounded-ebb8f83",
+      "reason": "too-large",
+      "detail": "2563 non-test lines changed."
+    }
+  ]
+}
