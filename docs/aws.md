@@ -21,7 +21,7 @@ GitHub Actions still does everything else. The three jobs, their permissions, th
 
 ## The starter
 
-`infra/schedules.json` lists what starts and when, in Nashville time. For each entry, EventBridge Scheduler calls one small function (`infra/lambda/dispatch.mjs`) that asks GitHub to start that workflow on `main`.
+`infra/schedules.json` lists what starts and when, in US Central time (the `timeZone` in that file). For each entry, EventBridge Scheduler calls one small function (`infra/lambda/dispatch.mjs`) that asks GitHub to start that workflow on `main`.
 
 The function refuses any repository not owned by `mitthoma`, and any name that is not a plain repository, workflow file or branch name. Its only AWS permission is reading one secret.
 
