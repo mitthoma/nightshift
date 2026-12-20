@@ -8,37 +8,11 @@ import { decideOutcome } from './record.ts';
 import { issueComment, mergedCost, pullRequestBody, queueText, recordFromComment, scoreboard } from './render.ts';
 import { classify, recordsFrom, replaceScoreboard, waiting } from './collect.ts';
 import { fallbackRecord } from './publish.ts';
-import type { Issue, LoggedRun, RunRecord } from './types.ts';
+import { issue, logged, record } from './test/helpers.ts';
+import type { LoggedRun } from './types.ts';
 
-const issue = (over: Partial<Issue> = {}): Issue => ({
-  number: 7,
-  title: 'Add a thing',
-  body: 'Add the thing, with a test that proves it works.',
-  state: 'open',
-  user: { login: 'mitthoma' },
-  labels: [{ name: 'nightshift' }],
-  ...over,
-});
-
-const record = (over: Partial<RunRecord> = {}): RunRecord => ({
-  schema: 1,
-  repo: 'mitthoma/pq-tracker',
-  issue: { number: 7, title: 'Add a thing' },
-  trigger: 'manual',
-  startedAt: '2026-12-05T20:00:00.000Z',
-  finishedAt: '2026-12-05T20:09:00.000Z',
-  runUrl: 'https://github.com/mitthoma/pq-tracker/actions/runs/1',
-  agent: { tool: 'claude-code', version: '2.1.300', model: 'sonnet', turns: 31, costUsd: 1.2345, failed: false, deniedToolCalls: 2 },
-  checks: [{ name: 'npm test', ok: true, seconds: 4 }],
-  ledger: {
-    filesChanged: 3, linesAdded: 120, linesRemoved: 8, testLinesAdded: 40, dependenciesAdded: [],
-    duplicateBlocksBefore: 2, duplicateBlocksAfter: 5, escapeHatchesAdded: 1, todosAdded: 0, largestFileLines: 210,
-  },
-  outcome: 'pr_opened',
-  blockedPaths: [],
-  pullRequest: 12,
-  ...over,
-});
+/** A logged run with the given status and cost, for the scoreboard tests. */
+const costing = (status: LoggedRun['status'], cost: number | null): LoggedRun => logged(status, { agent: { ...record().agent, costUsd: cost } });
 
 // --- who may give an agent instructions --------------------------------------
 
@@ -190,33 +164,30 @@ test('a merged pull request with only the agent commit is "as-is"; a human commi
 });
 
 test('the scoreboard counts each result and totals the cost', () => {
-  const logged = (status: LoggedRun['status'], cost: number | null): LoggedRun => ({ ...record({ agent: { ...record().agent, costUsd: cost } }), status, humanCommits: 0 });
-  const table = scoreboard([logged('merged_as_is', 1), logged('merged_after_fixes', 2.5), logged('rejected', null), logged('open', 0.5)]);
+  const table = scoreboard([costing('merged_as_is', 1), costing('merged_after_fixes', 2.5), costing('rejected', null), costing('open', 0.5)]);
   expect(table).toMatch(/\| 4 \| 1 \| 1 \| 1 \| 0 \| 1 \| \$4\.00 \|/);
   expect(table).toMatch(/Merged as-is: 1 of 3 decided runs\./);
   expect(scoreboard([])).toMatch(/No run has been decided yet\./);
 });
 
 test('cost per merged change charges every decided run to the ones that landed', () => {
-  const logged = (status: LoggedRun['status'], cost: number | null): LoggedRun => ({ ...record({ agent: { ...record().agent, costUsd: cost } }), status, humanCommits: 0 });
-
   // Two merged, one rejected, one that opened nothing. The one still waiting is left out until it is decided.
-  const runs = [logged('merged_as_is', 1), logged('merged_after_fixes', 2.5), logged('rejected', 0.75), logged('no_pull_request', 0.25), logged('open', 9)];
+  const runs = [costing('merged_as_is', 1), costing('merged_after_fixes', 2.5), costing('rejected', 0.75), costing('no_pull_request', 0.25), costing('open', 9)];
   expect(mergedCost(runs)).toStrictEqual({ decided: 4, merged: 2, spent: 4.5, perMerged: 2.25, unreported: 0 });
   expect(scoreboard(runs)).toMatch(/Cost per merged change: \$2\.25\. That is the \$4\.50 spent on 4 decided runs, divided by the 2 that were merged\./);
 
   // Money spent and nothing merged is said plainly, not divided by zero.
-  const none = [logged('rejected', 0.4), logged('no_pull_request', 0.1)];
+  const none = [costing('rejected', 0.4), costing('no_pull_request', 0.1)];
   expect(mergedCost(none).perMerged).toBe(null);
   expect(scoreboard(none)).toMatch(/Cost per merged change: none yet\. \$0\.50 spent on 2 decided runs and nothing merged\./);
 
   // A run with no reported cost is counted as a run, and the gap is stated.
-  const gap = [logged('merged_as_is', 1), logged('merged_as_is', null)];
+  const gap = [costing('merged_as_is', 1), costing('merged_as_is', null)];
   expect(mergedCost(gap)).toStrictEqual({ decided: 2, merged: 2, spent: 1, perMerged: 0.5, unreported: 1 });
   expect(scoreboard(gap)).toMatch(/1 of those runs did not report a cost and counts as \$0\./);
 
   // Nothing decided: no line at all.
-  expect(scoreboard([logged('open', 1)])).not.toMatch(/Cost per merged change/);
+  expect(scoreboard([costing('open', 1)])).not.toMatch(/Cost per merged change/);
   expect(scoreboard([])).not.toMatch(/Cost per merged change/);
 });
 
