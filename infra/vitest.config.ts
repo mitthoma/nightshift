@@ -21,11 +21,12 @@ export default defineConfig({
       exclude: ['lambda/**/*.test.mjs'],
       reporter: ['text', 'html', 'json-summary'],
       reportsDirectory: 'coverage',
+      // Two points under what the suite reached when these were set (100 / 100 / 100 / 97.4).
       thresholds: {
-        lines: 0,
-        statements: 0,
-        functions: 0,
-        branches: 0,
+        lines: 98,
+        statements: 98,
+        functions: 98,
+        branches: 95,
       },
     },
   },

@@ -16,11 +16,13 @@ export default defineConfig({
       exclude: ['runner/**/*.test.ts', 'runner/test/**', 'runner/types.ts'],
       reporter: ['text', 'html', 'json-summary', 'lcov'],
       reportsDirectory: 'coverage',
+      // Two points under what the suite reached when these were set (97.3 / 96.8 / 97.2 / 94.6). The lines left are the
+      // `if (import.meta.main)` entry points, which the end-to-end tests run as real processes.
       thresholds: {
-        lines: 0,
-        statements: 0,
-        functions: 0,
-        branches: 0,
+        lines: 95,
+        statements: 94,
+        functions: 95,
+        branches: 92,
       },
     },
   },

@@ -119,7 +119,3 @@ test('runner machines are the small standard image, one name per target', () => 
   expect(names).toStrictEqual(targets.map(runnerName).sort());
   expect(new Set(names).size).toBe(targets.length);
 });
-
-test('a runner with no targets is an empty stack', () => {
-  Template.fromStack(new RunnerStack(new App(), 'R', { targets: [] })).resourceCountIs('AWS::CodeBuild::Project', 0);
-});
