@@ -130,7 +130,7 @@ npm run typecheck
 npm run synth           # builds the CloudFormation templates; needs no AWS account
 ```
 
-There is no build step and nothing to serve. The end-to-end tests start each script in `runner/` as its own process, the way the workflows do, against a fake GitHub API that the test serves on a local port. Neither suite talks to GitHub or Anthropic.
+[`docs/architecture.md`](docs/architecture.md) maps the scripts, the jobs and the guards. There is no build step and nothing to serve. The end-to-end tests start each script in `runner/` as its own process, the way the workflows do, against a fake GitHub API that the test serves on a local port. Neither suite talks to GitHub or Anthropic.
 
 Every pull request runs four checks from [`ci.yml`](.github/workflows/ci.yml): Typecheck, Unit tests, E2E and AWS templates.
 
