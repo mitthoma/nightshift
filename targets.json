@@ -1,6 +1,8 @@
 {
   "targets": [
     "mitthoma/pq-tracker",
-    "mitthoma/grounded"
+    "mitthoma/grounded",
+    "mitthoma/platform",
+    "mitthoma/datacentersnearme"
   ]
 }
