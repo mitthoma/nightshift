@@ -1,0 +1,96 @@
+// The benchmark's command-line scripts, run as separate processes the way a person runs them:
+// mine a small repo built for the test, validate what it finds, run the free control agents,
+// and write the report. Then check that a paid agent refuses to start without a spend limit.
+// Nothing here reaches GitHub or Anthropic.
+
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { expect, test } from '@playwright/test';
+import { buildFixture, type Fixture } from '../bench/test/fixture.ts';
+import { ROOT } from './support/cli.ts';
+
+interface Result {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function bench(script: string, args: string[], env: Record<string, string> = {}): Promise<Result> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(ROOT, 'bench', `${script}.ts`), ...args], {
+      cwd: ROOT,
+      env: { PATH: process.env.PATH ?? '', HOME: process.env.HOME ?? os.tmpdir(), NODE_NO_WARNINGS: '1', BENCH_OFFLINE: '1', ...env },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (c) => (stdout += c));
+    child.stderr.on('data', (c) => (stderr += c));
+    child.on('error', reject);
+    child.on('close', (code) => resolve({ code: code ?? -1, stdout, stderr }));
+  });
+}
+
+test.describe('bench', () => {
+  let fx: Fixture;
+  let out: string;
+
+  test.beforeAll(() => {
+    fx = buildFixture();
+    out = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-e2e-'));
+  });
+  test.afterAll(() => {
+    fx.cleanup();
+    fs.rmSync(out, { recursive: true, force: true });
+  });
+
+  test('mine, validate, run every control, report', async () => {
+    test.setTimeout(120_000);
+    const candidates = path.join(out, 'calc.json');
+    const mined = await bench('mine', [fx.dir, 'someone/calc', candidates]);
+    expect(mined.code).toBe(0);
+    expect(mined.stderr).toContain('someone/calc: 2 candidates');
+
+    const validated = await bench('validate', [fx.root, candidates, '--runs', '2', '--out-dir', out]);
+    expect(validated.code).toBe(0);
+    expect(validated.stderr).toContain('calc-pr2: task, 2 fail-to-pass, 1 pass-to-pass');
+    expect(validated.stderr).toMatch(/nothing-fails-before/);
+    const suite = path.join(out, 'tasks.json');
+    expect(JSON.parse(fs.readFileSync(suite, 'utf8'))).toHaveLength(1);
+
+    const results: string[] = [];
+    for (const agent of ['oracle', 'null', 'overwrite', 'tamper']) {
+      const file = path.join(out, `${agent}.jsonl`);
+      const run = await bench('run', ['--agent', agent, '--suite', suite, '--repos', fx.root, '--out', file]);
+      expect(run.code, run.stderr).toBe(0);
+      expect(run.stderr).toContain('No spend.');
+      results.push(file);
+    }
+
+    const report = await bench('report', ['--suite', suite, ...results]);
+    expect(report.code).toBe(0);
+    expect(report.stdout).toContain('1 tasks.');
+    for (const agent of ['oracle', 'null', 'overwrite', 'tamper']) expect(report.stdout).toContain(`**${agent}**: 1 of 1 as expected`);
+    expect(report.stdout).not.toContain('NOT as expected');
+  });
+
+  test('a paid agent will not start without a spend limit', async () => {
+    const suite = path.join(out, 'one.json');
+    fs.writeFileSync(suite, JSON.stringify([{ id: 'x', review: 'unreviewed' }]));
+    const refused = await bench('run', ['--agent', 'claude', '--suite', suite, '--dry-run']);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('Pass --spend-limit');
+
+    const planned = await bench('run', ['--agent', 'claude', '--suite', suite, '--seeds', '3', '--attempt-budget', '0.5', '--spend-limit', '1', '--dry-run']);
+    expect(planned.code).toBe(0);
+    expect(planned.stderr).toContain('1 tasks x 3 seeds = 3 attempts. Worst case $1.50; 2 attempts fit under the limit.');
+  });
+
+  test('says how to call each script', async () => {
+    expect((await bench('run', [])).code).toBe(2);
+    expect((await bench('mine', [])).code).toBe(2);
+    expect((await bench('validate', [])).code).toBe(2);
+  });
+});
