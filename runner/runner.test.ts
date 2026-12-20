@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { idleSummary, refusal, spentThisMonth, type Issue } from './pick.ts';
+import { idleSummary, refusal, spentThisMonth } from './pick.ts';
 import { buildPrompt } from './prompt.ts';
 import { lines } from './lib.ts';
 import { addedLines, countEscapeHatches, countTodos, dependenciesAdded, duplicateBlocks, parseNumstat } from './ledger.ts';
@@ -8,7 +8,7 @@ import { decideOutcome } from './record.ts';
 import { issueComment, mergedCost, pullRequestBody, queueText, recordFromComment, scoreboard } from './render.ts';
 import { classify, recordsFrom, replaceScoreboard, waiting } from './collect.ts';
 import { fallbackRecord } from './publish.ts';
-import type { LoggedRun, RunRecord } from './types.ts';
+import type { Issue, LoggedRun, RunRecord } from './types.ts';
 
 const issue = (over: Partial<Issue> = {}): Issue => ({
   number: 7,

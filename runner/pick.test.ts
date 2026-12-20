@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { LABEL, idleSummary, main, refusal, spentThisMonth } from './pick.ts';
+import { LABEL } from './lib.ts';
+import { idleSummary, main, refusal, spentThisMonth } from './pick.ts';
 import { fakeFetch, inDir, issue, readJsonFile, readText, tempDir } from './test/helpers.ts';
 
 describe('refusal', () => {

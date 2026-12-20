@@ -7,8 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, vi } from 'vitest';
-import type { Issue } from '../pick.ts';
-import type { LoggedRun, RunRecord } from '../types.ts';
+import type { Issue, LoggedRun, RunRecord } from '../types.ts';
 
 const cleanups: Array<() => void> = [];
 afterEach(() => {

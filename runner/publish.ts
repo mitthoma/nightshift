@@ -7,9 +7,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { COMMIT_EMAIL, COMMIT_NAME, env, github, lines, readJson, writeJson } from './lib.ts';
+import { COMMIT_EMAIL, COMMIT_NAME, LABEL, env, github, lines, readJson, writeJson } from './lib.ts';
 import { blocked } from './guard.ts';
-import { LABEL } from './pick.ts';
 import { issueComment, pullRequestBody } from './render.ts';
 import type { RunRecord } from './types.ts';
 

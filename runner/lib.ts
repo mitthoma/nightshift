@@ -85,6 +85,9 @@ export function summary(markdown: string): void {
 export const COMMIT_NAME = 'nightshift';
 export const COMMIT_EMAIL = '41898282+github-actions[bot]@users.noreply.github.com';
 
+/** The label that queues an issue for an agent. pick.ts reads it, publish.ts removes it, collect.ts counts it. */
+export const LABEL = 'nightshift';
+
 /** The marker that wraps a run record inside an issue comment. */
 export const RECORD_OPEN = '<!-- nightshift:run';
 export const RECORD_CLOSE = 'nightshift:run -->';

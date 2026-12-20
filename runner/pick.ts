@@ -4,19 +4,8 @@
 // issue, so the question "who can write an issue the agent will obey" is the
 // whole security model. The answer here: only the repository owner.
 
-import { env, github, githubAll, setOutput, summary, writeJson } from './lib.ts';
-
-export interface Issue {
-  number: number;
-  title: string;
-  body: string | null;
-  state: string;
-  user: { login: string } | null;
-  labels: Array<{ name: string } | string>;
-  pull_request?: unknown;
-}
-
-export const LABEL = 'nightshift';
+import { LABEL, env, github, githubAll, setOutput, summary, writeJson } from './lib.ts';
+import type { Issue } from './types.ts';
 
 /** Why an issue may not be worked on, or null if it may. */
 export function refusal(issue: Issue, owner: string): string | null {
