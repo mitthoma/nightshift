@@ -176,7 +176,7 @@ jobs:
         env:
           REF: ${{ inputs.nightshift_ref }}
         run: git clone --quiet --depth 1 --branch "$REF" "https://github.com/$NIGHTSHIFT_REPO" "$RUNNER_TEMP/nightshift"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: task
           path: ${{ env.RUN_DIR }}
@@ -325,7 +325,7 @@ jobs:
         env:
           REF: ${{ inputs.nightshift_ref }}
         run: git clone --quiet --depth 1 --branch "$REF" "https://github.com/$NIGHTSHIFT_REPO" "$RUNNER_TEMP/nightshift"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         continue-on-error: true
         with:
           name: run
