@@ -111,6 +111,29 @@ The defaults assume `npm run lint`, `npm test`, `npm run build` and `npm run typ
 
 A night with nothing to do is not an error. The run's summary says why nothing ran: no labeled issue, a labeled issue the owner did not write, or the month's cap.
 
+## Development
+
+Node 24 (see `.nvmrc`). The runner scripts have no runtime dependencies: the workflows run them with plain `node`, which runs the TypeScript as is. Everything in `package.json` is for tests and type checks.
+
+```bash
+npm ci                  # install the dev dependencies
+npm run typecheck       # tsc, writes nothing
+npm test                # unit tests (vitest)
+npm run test:watch      # unit tests, rerun on save
+npm run test:coverage   # unit tests with a coverage report in coverage/
+npm run test:e2e        # end-to-end tests (playwright)
+
+cd infra
+npm ci
+npm test                # stack and Lambda tests (vitest)
+npm run typecheck
+npm run synth           # builds the CloudFormation templates; needs no AWS account
+```
+
+There is no build step and nothing to serve. The end-to-end tests start each script in `runner/` as its own process, the way the workflows do, against a fake GitHub API that the test serves on a local port. Neither suite talks to GitHub or Anthropic.
+
+Every pull request runs four checks from [`ci.yml`](.github/workflows/ci.yml): Typecheck, Unit tests, E2E and AWS templates.
+
 ## Status
 
 The first runs have happened, all on [pq-tracker](https://github.com/mitthoma/pq-tracker) so far. The scoreboard at the top is the record. It is rebuilt from what the target repo shows in public, not written by hand, so a rejected run shows up there the same as a merged one.
