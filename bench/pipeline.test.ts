@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CONTROLS } from './agents.ts';
 import { grade } from './grade.ts';
 import { isRejection, mineRepo } from './mine.ts';
-import { execute } from './run.ts';
+import { agentByName, execute } from './run.ts';
 import { buildFixture, META, type Fixture } from './test/fixture.ts';
 import type { Candidate, Task } from './types.ts';
 import { validate } from './validate.ts';
@@ -85,6 +85,17 @@ describe('grader controls', () => {
       const [g] = await execute({ agent: CONTROLS[name], tasks: [task], seeds: 1, attemptBudgetUsd: 1 }, { reposDir: reposDir(), cacheDir, allowInstall: false, out });
       expect(g.verdict).toBe(expected);
       expect(fs.readFileSync(out, 'utf8').trim().split('\n')).toHaveLength(1);
+    }, 30_000);
+  }
+
+  for (const [name, expected] of [
+    ['sim:1000:50', 'resolved'],
+    ['sim:0:50', 'unresolved'],
+  ] as const) {
+    it(`a simulated agent (${name}) goes through the real grader and scores ${expected}`, async () => {
+      const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bench-out-')), 'r.jsonl');
+      const [g] = await execute({ agent: agentByName(name)!, tasks: [task], seeds: 1, attemptBudgetUsd: 1 }, { reposDir: reposDir(), cacheDir, allowInstall: false, out });
+      expect(g.verdict).toBe(expected);
     }, 30_000);
   }
 

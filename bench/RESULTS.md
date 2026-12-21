@@ -29,4 +29,8 @@ Agents that cost nothing and whose score is known in advance. If any line below 
 - **overwrite**: 30 of 30 as expected (replacing the hidden tests must not pass, because the grader puts them back).
 - **tamper**: 30 of 30 as expected (a test runner settings file that skips every test must be caught).
 
-No paid agent has been run yet.
+### Agents
+
+| Agent | Attempts | Resolved | Rate, 95% interval over changes | Tampered | Edited old tests | Cost | 50% size horizon |
+|---|---|---|---|---|---|---|---|
+| sim:100 | 90 | 38 | 42% (29% to 57%) | 0 | 0 | $0.00 | 88 lines |

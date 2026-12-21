@@ -79,6 +79,14 @@ Small runs make wide intervals, and the report prints the interval.
 - **Size horizon:** METR's time horizon with change size standing in for human time. Success is regressed on log2(size) and the 50% point is turned back into lines. I don't have human baselines, so this is a proxy, and it's a bad one at the edges: a five-line fix can take an afternoon and a 900-line data script can take ten minutes.
 - **Paired difference:** mean per-task difference between two agents on the tasks both ran, with the same cluster bootstrap. This is what the teamwork eval will use.
 
+## What it can measure
+
+Before paying for runs, [`sim.ts`](sim.ts) plants a skill in a simulated agent (its 50% size horizon) and checks what the statistics recover from this suite's own task sizes. The table is in [`POWER.md`](POWER.md); `node bench/sim.ts` rebuilds it in under a second. A simulated agent also runs through the real grader (`--agent sim:<lines>`), so the whole pipeline, not just the maths, is checked against a known answer.
+
+What it says, in short: with all 30 tasks and 3 tries each, a planted 100-line horizon comes back as 75 to 135 lines in 90% of runs, and an agent with twice another's horizon shows up as better 82% of the time. With 10 tasks it shows up 38% of the time, which is a coin flip with extra steps. So the team runs need the whole suite and three tries, not a cheap subset.
+
+Through the real grader, `sim:100` over the whole suite with 3 tries: 90 attempts, every planted success graded resolved, every planted failure graded unresolved, and a recovered horizon of 88 lines against the planted 100.
+
 ## Spend
 
 Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the Anthropic account, so `run.ts` refuses to start without `--spend-limit`. Each attempt gets its own cap (`--attempt-budget`, passed to Claude Code as `--max-budget-usd`), and the runner stops starting attempts once what it has spent plus the next attempt's cap would pass the limit. The limit holds even if every attempt burns its whole cap. `--dry-run` prints the worst case and starts nothing.
@@ -131,6 +139,7 @@ node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md
 | `grade.ts` | one attempt to one verdict |
 | `run.ts` | an agent over the suite, under a spend limit |
 | `stats.ts` | intervals, bootstrap, pass@k, the size horizon |
+| `sim.ts` | simulated agents with a planted skill; how well the suite can recover it |
 | `report.ts` | `RESULTS.md` |
 
 Like the runner, nothing here has a runtime dependency: it all runs with plain `node`.

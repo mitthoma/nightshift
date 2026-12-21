@@ -1,6 +1,6 @@
 // Runs an agent over the suite and grades every attempt.
 //
-//   node bench/run.ts --agent <oracle|null|overwrite|tamper|claude[:model]> [options]
+//   node bench/run.ts --agent <oracle|null|overwrite|tamper|sim:<lines>[:<steepness>]|claude[:model]> [options]
 //
 //   --suite FILE            the tasks (default bench/tasks/tasks.json)
 //   --tasks all | id,id     which tasks (default every task not marked dropped)
@@ -20,6 +20,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONTROLS, claude, type Agent } from './agents.ts';
+import { simulated } from './sim.ts';
 import { grade } from './grade.ts';
 import type { Grade, Task } from './types.ts';
 import { diffSinceBase, materialize, tempDir } from './workspace.ts';
@@ -62,6 +63,9 @@ export function refusal(plan: Pick<RunPlan, 'agent' | 'spendLimitUsd' | 'attempt
 export function agentByName(name: string): Agent | undefined {
   if (CONTROLS[name]) return CONTROLS[name];
   if (name === 'claude' || name.startsWith('claude:')) return claude({ model: name.split(':')[1] });
+  // sim:<lines>[:<steepness>] plants a 50% horizon of <lines> non-test lines. Free.
+  const sim = /^sim:(\d+(?:\.\d+)?)(?::(\d+(?:\.\d+)?))?$/.exec(name);
+  if (sim) return simulated(`${sim[1]}${sim[2] ? `-${sim[2]}` : ''}`, { horizonLines: Number(sim[1]), steepness: Number(sim[2] ?? 1) });
   return undefined;
 }
 
