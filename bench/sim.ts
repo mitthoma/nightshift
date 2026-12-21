@@ -18,6 +18,17 @@ export interface Skill {
   horizonLines: number;
   /** How sharply success falls with size. Per doubling of size, in log-odds. METR's fits land near 1. */
   steepness: number;
+  /** Median seconds an attempt takes, for load tests. Times are log-normal around it. Unset: instant. */
+  latencySeconds?: number;
+}
+
+/** How long this attempt takes: log-normal around the median, the same every time for the same (agent, task, seed). */
+export function latencyMs(name: string, skill: Skill, taskId: string, seed: number): number {
+  if (!skill.latencySeconds) return 0;
+  const r = rng(hash(`${name}|${taskId}|${seed}|time`));
+  // Box-Muller from two uniforms; sigma 0.5 puts the 90th percentile near 1.9 times the median.
+  const z = Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+  return Math.round(skill.latencySeconds * 1000 * Math.exp(0.5 * z));
 }
 
 /** The planted chance of solving a task of this size. */
@@ -48,6 +59,8 @@ export function simulated(name: string, skill: Skill): Agent {
     paid: false,
     async solve(ctx) {
       const ok = solves(name, skill, ctx.task.id, ctx.task.size.sourceLines, ctx.seed);
+      const wait = latencyMs(name, skill, ctx.task.id, ctx.seed);
+      if (wait) await new Promise((done) => setTimeout(done, wait));
       if (ok) await oracle.solve(ctx);
       return { costUsd: 0, meta: { planted: chance(skill, ctx.task.size.sourceLines), solved: ok } };
     },

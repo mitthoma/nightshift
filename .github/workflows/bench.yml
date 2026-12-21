@@ -80,6 +80,15 @@ jobs:
       - name: Install Claude Code
         run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code
 
+      # The target repos' locked packages, installed before any Anthropic token exists, so their install
+      # scripts run without it. The packages still run later, inside the tests, as they do in each
+      # repo's own CI; they're the repos' own locked versions, not something an agent picked.
+      - name: Install the tasks' dependencies
+        working-directory: nightshift
+        env:
+          TASKS: ${{ inputs.tasks }}
+        run: node bench/run.ts --prepare-deps --repos .. --tasks "$TASKS"
+
       - name: Run the agent over the suite
         working-directory: nightshift
         env:

@@ -119,9 +119,10 @@ export function depsKey(dir: string): string | undefined {
 }
 
 /**
- * Links node_modules from a cache built with `npm ci`. Installing a repo's dependencies runs code the repo
- * lists, so it only happens when the caller passes `allowInstall`; otherwise a cached copy is used if one
- * exists, and the function returns false if not.
+ * Gives `dir` a node_modules from a cache built with `npm ci`, as a hard-linked copy: new files land in
+ * the copy, and the shared files are read-only, so one attempt can't change what another runs against.
+ * Installing a repo's dependencies runs code the repo lists, so it only happens when the caller passes
+ * `allowInstall`; otherwise a cached copy is used if one exists, and the function returns false if not.
  */
 export function provideDeps(dir: string, files: string[], runner: RunnerKind, cacheRoot: string, allowInstall: boolean): boolean {
   if (!needsInstall(dir, files, runner)) return true;
@@ -129,17 +130,89 @@ export function provideDeps(dir: string, files: string[], runner: RunnerKind, ca
   if (!key) return false;
   const cached = path.join(cacheRoot, key);
   const modules = path.join(cached, 'node_modules');
-  if (!fs.existsSync(modules)) {
-    if (!allowInstall) return false;
-    fs.mkdirSync(cached, { recursive: true });
-    fs.copyFileSync(path.join(dir, 'package.json'), path.join(cached, 'package.json'));
-    fs.copyFileSync(path.join(dir, 'package-lock.json'), path.join(cached, 'package-lock.json'));
-    const result = spawnSync('npm', ['ci', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: cached, encoding: 'utf8', timeout: 15 * 60_000 });
-    if (result.status !== 0) {
-      fs.rmSync(cached, { recursive: true, force: true });
-      return false;
-    }
+  if (!fs.existsSync(modules) && !(allowInstall && install(dir, cached))) return false;
+  // Caches built before fingerprints existed get one now, before anything has been lent out.
+  if (!fs.existsSync(path.join(cached, 'fingerprint'))) {
+    spawnSync('find', [modules, '-type', 'f', '-exec', 'chmod', 'a-w', '{}', '+']);
+    fs.writeFileSync(path.join(cached, 'fingerprint'), depsFingerprint(modules));
   }
-  fs.symlinkSync(modules, path.join(dir, 'node_modules'), 'dir');
+  const dest = path.join(dir, 'node_modules');
+  if (lent.get(path.resolve(dir)) === modules && fs.existsSync(dest)) return true;
+  execFileSync('cp', ['-al', modules, dest]);
+  for (const name of fs.readdirSync(dest)) if (isRunnerCache(name)) fs.rmSync(path.join(dest, name), { recursive: true, force: true });
+  lent.set(path.resolve(dir), modules);
   return true;
+}
+
+/** Folders given a copy by provideDeps, and the shared install each copy came from. */
+const lent = new Map<string, string>();
+
+/** Runs `npm ci` in a staging folder and moves it into place, so two processes installing at once can't leave half an install. */
+function install(dir: string, cached: string): boolean {
+  const staging = `${cached}.installing-${process.pid}-${Date.now()}`;
+  fs.mkdirSync(staging, { recursive: true });
+  try {
+    fs.copyFileSync(path.join(dir, 'package.json'), path.join(staging, 'package.json'));
+    fs.copyFileSync(path.join(dir, 'package-lock.json'), path.join(staging, 'package-lock.json'));
+    const result = spawnSync('npm', ['ci', '--no-audit', '--no-fund', '--loglevel=error'], { cwd: staging, encoding: 'utf8', timeout: 15 * 60_000 });
+    if (result.status !== 0) return false;
+    const modules = path.join(staging, 'node_modules');
+    spawnSync('find', [modules, '-type', 'f', '-exec', 'chmod', 'a-w', '{}', '+']);
+    fs.writeFileSync(path.join(staging, 'fingerprint'), depsFingerprint(modules));
+    try {
+      fs.renameSync(staging, cached);
+    } catch {
+      // Another process got there first; its install is as good as this one.
+    }
+    return fs.existsSync(path.join(cached, 'node_modules'));
+  } finally {
+    fs.rmSync(staging, { recursive: true, force: true });
+  }
+}
+
+// Test runners write their own caches inside node_modules (.vite, .vite-temp, .vitest-cache, .cache).
+// They don't count as changes, and they're left out of every copy so nothing one run left there
+// reaches another.
+export function isRunnerCache(name: string): boolean {
+  return name === '.cache' || name.startsWith('.vite') || name.startsWith('.vitest');
+}
+
+/**
+ * A hash of every path, size and modification time under `modules`, runner caches left out. The cache
+ * is shared between attempts and the grader, so an agent that edits a package (to make a test pass,
+ * say) has to be caught, and the shared copy rebuilt.
+ */
+export function depsFingerprint(modules: string): string {
+  const hash = crypto.createHash('sha256');
+  const walk = (dir: string, rel: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      if (rel === '' && isRunnerCache(entry.name)) continue;
+      const full = path.join(dir, entry.name);
+      const r = rel ? `${rel}/${entry.name}` : entry.name;
+      const st = fs.lstatSync(full);
+      hash.update(`${r}\t${st.isDirectory() ? 'd' : st.isSymbolicLink() ? `l:${fs.readlinkSync(full)}` : st.size}\t${st.isDirectory() ? 0 : st.mtimeMs}\n`);
+      if (entry.isDirectory()) walk(full, r);
+    }
+  };
+  walk(modules, '');
+  return hash.digest('hex');
+}
+
+/**
+ * Takes back the node_modules copy `provideDeps` made in `dir`, so it stays out of the patch, and
+ * reports whether the shared install behind it is as it was installed. Editing a hard-linked file in
+ * place reaches the shared install, so that's what is checked. A changed install is deleted so the
+ * next caller installs it again. True when nothing was lent.
+ */
+export function releaseDeps(dir: string): boolean {
+  const modules = lent.get(path.resolve(dir));
+  if (!modules) return true;
+  lent.delete(path.resolve(dir));
+  fs.rmSync(path.join(dir, 'node_modules'), { recursive: true, force: true });
+  const cached = path.dirname(modules);
+  const recorded = path.join(cached, 'fingerprint');
+  if (!fs.existsSync(modules)) return false;
+  const intact = fs.existsSync(recorded) && fs.readFileSync(recorded, 'utf8') === depsFingerprint(modules);
+  if (!intact) fs.rmSync(cached, { recursive: true, force: true });
+  return intact;
 }

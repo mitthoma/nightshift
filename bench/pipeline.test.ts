@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CONTROLS } from './agents.ts';
 import { grade } from './grade.ts';
 import { isRejection, mineRepo } from './mine.ts';
-import { agentByName, execute } from './run.ts';
+import { agentByName, execute, prepareDeps } from './run.ts';
 import { buildFixture, META, type Fixture } from './test/fixture.ts';
 import type { Candidate, Task } from './types.ts';
 import { validate } from './validate.ts';
@@ -155,4 +155,13 @@ describe('validation turns away what is not a task', () => {
     const result = await validate(path.join(fx.root, 'nope'), base(), { allowInstall: false, cacheDir, runs: 1 });
     expect(isRejection(result) && result.reason).toBe('error');
   }, 30_000);
+});
+
+describe('preparing dependencies', () => {
+  it('has nothing to install for a task whose tests need only Node, and says so', () => {
+    const lines: string[] = [];
+    const failed = prepareDeps([task], path.dirname(fx.dir), cacheDir, (l) => lines.push(l));
+    expect(failed).toEqual([]);
+    expect(lines).toEqual([`${task.id}: ready`]);
+  });
 });

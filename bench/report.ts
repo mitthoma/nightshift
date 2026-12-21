@@ -51,13 +51,19 @@ export interface AgentSummary {
   horizonLines?: number;
 }
 
+/** The agent's name, plus a note when some of its tasks had hand-written statements. */
+export function runLabel(grades: Grade[]): string {
+  const agent = grades[0]?.agent ?? '';
+  return grades.some((g) => g.rewritten) ? `${agent}, rewritten statements` : agent;
+}
+
 export function summarize(grades: Grade[], tasks: Task[]): AgentSummary {
   const resolved = grades.filter((g) => g.verdict === 'resolved').length;
   const sizeOf = new Map(tasks.map((t) => [t.id, t.size.sourceLines]));
   const clusterOf = new Map(tasks.map((t) => [t.id, t.cluster]));
   const scored = grades.filter((g) => sizeOf.has(g.taskId) && g.verdict !== 'error');
   return {
-    agent: grades[0]?.agent ?? '',
+    agent: runLabel(grades),
     attempts: grades.length,
     resolved,
     wilson: wilson(resolved, grades.length),
@@ -107,7 +113,7 @@ export function resultsSection(files: Grade[][], tasks: Task[]): string {
     }
     lines.push('', 'The splits below use Wilson intervals over attempts. Tries of the same task are not independent, so these intervals are narrower than they should be; read them as rough.');
     for (const g of real) {
-      lines.push('', `#### ${g[0].agent}, split`, '', ...breakdown(g, tasks, 'Statement from', (t) => t.statementSource), '', ...breakdown(g, tasks, 'Size', (t) => t.size.bucket), '', ...breakdown(g, tasks, 'Repo', (t) => t.repo.split('/')[1]));
+      lines.push('', `#### ${runLabel(g)}, split`, '', ...breakdown(g, tasks, 'Statement from', (t) => t.statementSource), '', ...breakdown(g, tasks, 'Size', (t) => t.size.bucket), '', ...breakdown(g, tasks, 'Repo', (t) => t.repo.split('/')[1]));
     }
   } else lines.push('No paid agent has been run yet.');
   return lines.join('\n');

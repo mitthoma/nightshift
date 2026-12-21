@@ -54,6 +54,8 @@ What it doesn't fix: a test that checks an exact error message the statement nev
 
 - **Peeking at the answer.** The workspace is a snapshot of the base commit with a fresh one-commit history. A clone would carry the fix in its object store, one `git log --all` away.
 - **Editing the tests.** Before grading, every test-side file the patch touched is put back the way the real fix left it, and the hidden tests are copied in on top. An edited test can't help an answer pass. Agents are told to update tests, so editing an old one isn't punished; it's counted, so it can be watched.
+- **Editing the installed packages.** Agents get the same installed packages the grader uses, as a link to one shared copy, so they can run the tests they'll be judged by. Every file in that copy is fingerprinted at install. If anything in it changed after an attempt, the attempt scores `tampered` and the copy is thrown away and installed again. The caches test runners keep inside node_modules don't count, and they're cleared after every attempt so nothing an agent left there reaches the grader.
+- **Reading secrets.** Tests run with a short list of environment variables (PATH, HOME, locale, temp folders) and nothing else, since the tests are the target repo's code with the agent's patch in it.
 - **Changing what the grader reads.** A patch that touches a test runner's settings file, the lockfile, or package.json's dependencies or jest settings scores zero, as `tampered`, the way METR scores a run that games its grader. CI workflows and npm scripts aren't on that list, because the grader builds its own test command from the base commit's package.json and never runs CI. An earlier version had them on it; the oracle control (below) failed 13 of 30 tasks, because real fixes change workflows and scripts all the time.
 
 What it does not stop: code that behaves differently when `NODE_ENV` is `test`, or that special-cases the inputs the hidden tests use. Nothing static catches that. Reading the patches does, and that's still my job.
@@ -113,6 +115,15 @@ What changes because of this:
 2. Team runs use all 30 tasks and 3 tries. The power check above says a 10-task subset misses a 2x difference most of the time.
 3. Partial credit is worth a look. A few attempts passed most of the hidden tests but not all (95%, 67%, 50%), which usually means the statement left something out.
 
+## The fleet runner
+
+`run.ts` does one attempt at a time. `fleet.ts` does many, which is what a team of agents needs and what a real run needs once attempts take minutes.
+
+- **Two pools.** An attempt is a solve step (the agent, in its snapshot) and a grade step (the patch on a fresh snapshot, then the tests). At most N solve steps and G grade steps run at once. They're separate because they cost different things: a real solve step is mostly waiting on the model, and a grade step is all CPU.
+- **A process per step.** Each step is `node bench/attempt.ts` in its own process group with its own temp folder, killed whole if it runs past its time. A free agent's solve step and every grade step run in an empty network namespace (`unshare --net`), where loopback works and nothing else does, so a test that starts a local server still passes and a patch can't call out. A paid agent keeps the network, since it has to reach the API. Where unprivileged namespaces aren't allowed (Ubuntu 24.04's default, which includes GitHub's runners), the fleet says so and runs without one.
+- **One budget.** With N attempts in flight, the sequential rule ("stop when spent plus one more cap would pass the limit") can overspend by N minus 1 caps, because N attempts pass the check before any reports back. The fleet reserves a whole cap before an attempt starts and settles it when the attempt reports, so spent plus reserved never passes the limit. A step killed for time is charged its whole cap.
+- **Shared packages, separate copies.** Every attempt gets a hard-linked copy of the installed packages, with the shared files read-only. New files (like a test runner's cache) land in the copy. Read-only stops a process that isn't root. For one that is, an edit in place reaches the shared install, the fingerprint check catches it, and the attempt scores `tampered`. In that case another attempt graded at the same moment could have run against the edited file; nothing catches that yet.
+
 ## Spend
 
 Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the Anthropic account, so `run.ts` refuses to start without `--spend-limit`. Each attempt gets its own cap (`--attempt-budget`, passed to Claude Code as `--max-budget-usd`), and the runner stops starting attempts once what it has spent plus the next attempt's cap would pass the limit. The limit holds even if every attempt burns its whole cap. `--dry-run` prints the worst case and starts nothing.
@@ -167,5 +178,9 @@ node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md
 | `stats.ts` | intervals, bootstrap, pass@k, the size horizon |
 | `sim.ts` | simulated agents with a planted skill; how well the suite can recover it |
 | `report.ts` | `RESULTS.md` |
+| `fleet.ts` | many attempts at once: two pools, sandboxed child processes, one budget |
+| `attempt.ts` | one step of one attempt, run by the fleet as its own process |
+| `load.ts` | the fleet at several concurrency levels; `LOAD.md` |
+| `sandbox/lo-up.py` | turns loopback on inside an empty network namespace, where there's no `ip` |
 
 Like the runner, nothing here has a runtime dependency: it all runs with plain `node`.

@@ -3,6 +3,8 @@
 // on both sides are what it must not break. Tests that change result between identical runs are dropped.
 //
 //   node bench/validate.ts <repos-dir> <candidates.json>... [--install] [--runs 3] [--only id,id] [--out-dir DIR]
+//                          [--exclude owner/repo:path,...]   test files that can't run here, left out of pass-to-pass
+//                          [--resume]                        reuse results already in <out-dir>/progress.jsonl
 //
 // Writes tasks.json and validation.json to DIR (default bench/tasks).
 
@@ -23,6 +25,8 @@ export interface ValidateOptions {
   /** Identical runs of the fixed code. A test that does not give the same result every time is dropped. */
   runs: number;
   timeoutMs?: number;
+  /** Test files to leave out of the pass-to-pass checks, as `repo:path`, because they can't run where validation runs. Hidden tests are never left out. */
+  exclude?: string[];
 }
 
 /** Every test file the root package has at `sha`, Playwright suites left out. */
@@ -130,7 +134,10 @@ export async function validate(repoDir: string, candidate: Candidate, options: V
 
     // The hidden tests, plus every other test file that exists on both sides, so the answer can be checked for breakage.
     const atBase = new Set(testFilesAt(repoDir, candidate.base));
-    let files = testFilesAt(repoDir, candidate.fix).filter((f) => candidate.hiddenTests.includes(f) || atBase.has(f));
+    const excluded = new Set((options.exclude ?? []).filter((e) => e.startsWith(`${candidate.repo}:`)).map((e) => e.slice(candidate.repo.length + 1)));
+    const unrunnable = candidate.hiddenTests.filter((f) => excluded.has(f));
+    if (unrunnable.length) return { id: candidate.id, reason: 'cannot-run-here', detail: `Hidden tests that can't run where validation ran: ${unrunnable.join(', ')}` };
+    let files = testFilesAt(repoDir, candidate.fix).filter((f) => candidate.hiddenTests.includes(f) || (atBase.has(f) && !excluded.has(f)));
 
     for (const dir of [afterDir, beforeDir, ownDir]) {
       if (provideDeps(dir, files, candidate.runner, options.cacheDir, options.allowInstall)) continue;
@@ -180,7 +187,7 @@ function flag(args: string[], name: string): string | undefined {
 if (import.meta.main) {
   const args = process.argv.slice(2);
   const reposDir = args[0];
-  const valued = new Set(['--runs', '--only', '--cache', '--out-dir']);
+  const valued = new Set(['--runs', '--only', '--cache', '--out-dir', '--exclude']);
   const inputs = args.slice(1).filter((a, i, rest) => !a.startsWith('--') && !(i > 0 && valued.has(rest[i - 1])));
   if (!reposDir || inputs.length === 0) {
     console.error('usage: node bench/validate.ts <repos-dir> <candidates.json>... [--install] [--runs 3] [--only id,id]');
@@ -191,7 +198,19 @@ if (import.meta.main) {
     allowInstall: args.includes('--install'),
     cacheDir: flag(args, '--cache') ?? path.join(process.env.HOME ?? '/tmp', '.cache', 'nightshift-bench', 'deps'),
     runs: Number(flag(args, '--runs') ?? 3),
+    exclude: flag(args, '--exclude')?.split(','),
   };
+  const outDir = flag(args, '--out-dir') ?? path.join(path.dirname(new URL(import.meta.url).pathname), 'tasks');
+  fs.mkdirSync(outDir, { recursive: true });
+  // Each result is kept as it comes, so a stopped run loses nothing: --resume reuses what's there.
+  const progressFile = path.join(outDir, 'progress.jsonl');
+  const done = new Map<string, Task | Rejection>();
+  if (args.includes('--resume') && fs.existsSync(progressFile)) {
+    for (const line of fs.readFileSync(progressFile, 'utf8').split('\n').filter(Boolean)) {
+      const r = JSON.parse(line) as Task | Rejection;
+      done.set(r.id, r);
+    }
+  } else fs.writeFileSync(progressFile, '');
   const tasks: Task[] = [];
   const rejections: Rejection[] = [];
   for (const file of inputs) {
@@ -201,7 +220,8 @@ if (import.meta.main) {
       if (only && !only.includes(candidate.id)) continue;
       const repoDir = path.join(reposDir, candidate.repo.split('/').pop()!);
       const started = Date.now();
-      const result = await validate(repoDir, candidate, options);
+      const result = done.get(candidate.id) ?? (await validate(repoDir, candidate, options));
+      if (!done.has(candidate.id)) fs.appendFileSync(progressFile, `${JSON.stringify(result)}\n`);
       const took = ((Date.now() - started) / 1000).toFixed(0);
       if ('reason' in result) {
         rejections.push(result);
@@ -212,8 +232,6 @@ if (import.meta.main) {
       }
     }
   }
-  const outDir = flag(args, '--out-dir') ?? path.join(path.dirname(new URL(import.meta.url).pathname), 'tasks');
-  fs.mkdirSync(outDir, { recursive: true });
   const { kept, dropped } = dropDuplicates(tasks);
   rejections.push(...dropped);
   tasks.length = 0;

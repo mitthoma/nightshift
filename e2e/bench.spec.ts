@@ -74,6 +74,28 @@ test.describe('bench', () => {
     expect(report.stdout).toContain('1 tasks.');
     for (const agent of ['oracle', 'null', 'overwrite', 'tamper']) expect(report.stdout).toContain(`**${agent}**: 1 of 1 as expected`);
     expect(report.stdout).not.toContain('NOT as expected');
+
+    // The same suite through the fleet runner: child processes, sandboxed grading, the same verdict.
+    const fleetOut = path.join(out, 'fleet.jsonl');
+    const fleet = await bench('fleet', ['--agent', 'oracle', '--suite', suite, '--repos', fx.root, '--concurrency', '2', '--graders', '1', '--seeds', '2', '--out', fleetOut]);
+    expect(fleet.code, fleet.stderr).toBe(0);
+    expect(fleet.stderr).toContain('2 attempts in');
+    const lines = fs.readFileSync(fleetOut, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(lines.map((l) => l.verdict)).toEqual(['resolved', 'resolved']);
+
+    // And a tiny load test over it.
+    const load = await bench('load', ['--suite', suite, '--repos', fx.root, '--levels', '1,2', '--latency', '0.2', '--graders', '1', '--out-dir', out]);
+    expect(load.code, load.stderr).toBe(0);
+    const loadMd = fs.readFileSync(path.join(out, 'LOAD.md'), 'utf8');
+    expect(loadMd).toContain('Every attempt got the same verdict at every level.');
+  });
+
+  test('the fleet will not start a paid agent without a spend limit', async () => {
+    const suite = path.join(out, 'one-fleet.json');
+    fs.writeFileSync(suite, JSON.stringify([{ id: 'x', review: 'unreviewed' }]));
+    const refused = await bench('fleet', ['--agent', 'claude', '--suite', suite, '--concurrency', '4']);
+    expect(refused.code).toBe(1);
+    expect(refused.stderr).toContain('Pass --spend-limit');
   });
 
   test('a paid agent will not start without a spend limit', async () => {
@@ -92,5 +114,6 @@ test.describe('bench', () => {
     expect((await bench('run', [])).code).toBe(2);
     expect((await bench('mine', [])).code).toBe(2);
     expect((await bench('validate', [])).code).toBe(2);
+    expect((await bench('fleet', [])).code).toBe(2);
   });
 });
