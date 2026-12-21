@@ -513,7 +513,7 @@ describe('hand-written statements', () => {
 describe('the environment tests run in', () => {
   it('passes the basics and nothing secret', () => {
     const env = testEnv({ PATH: '/bin', HOME: '/h', GH_TOKEN: 'x', AWS_SECRET_ACCESS_KEY: 'y', HTTPS_PROXY: 'p', NODE_OPTIONS: '--require x', ANTHROPIC_IDENTITY_TOKEN_FILE: '/t' });
-    expect(env).toEqual({ PATH: '/bin', HOME: '/h', CI: '1', NODE_ENV: 'test', FORCE_COLOR: '0' });
+    expect(env).toEqual({ PATH: '/bin', HOME: '/h', CI: '1', NODE_ENV: 'test', FORCE_COLOR: '0', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
   });
 
   it('adds what a service needs, last', () => {

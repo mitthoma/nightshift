@@ -1,22 +1,24 @@
 ## The suite
 
-30 tasks. Each is a real change from one of these repos: the agent gets the commit before it and the request, and the tests that came with the change grade the answer.
+56 tasks. Each is a real change from one of these repos: the agent gets the commit before it and the request, and the tests that came with the change grade the answer.
 
 | Repo | Tasks | From an issue | From a pull request | From a commit |
 |---|---|---|---|---|
-| datacentersnearme | 9 | 0 | 6 | 3 |
-| nightshift | 3 | 1 | 2 | 0 |
-| pq-tracker | 18 | 7 | 9 | 2 |
+| datacentersnearme | 15 | 0 | 6 | 9 |
+| grounded | 4 | 2 | 1 | 1 |
+| nightshift | 7 | 1 | 2 | 4 |
+| platform | 9 | 2 | 5 | 2 |
+| pq-tracker | 21 | 7 | 9 | 5 |
 
 | Size (non-test lines changed) | Tasks |
 |---|---|
-| S, under 30 | 4 |
-| M, 30 to 149 | 13 |
-| L, 150 to 599 | 8 |
+| S, under 30 | 14 |
+| M, 30 to 149 | 25 |
+| L, 150 to 599 | 12 |
 | XL, 600 or more | 5 |
 
-Tests an answer must fix: 1 to 20 per task, median 6. Every task landed between 2026-12-05 and 2026-12-20.
-25 statements name exports the hidden tests import that do not exist yet. 30 tasks have not been read by a person yet.
+Tests an answer must fix: 1 to 20 per task, median 4. Every task landed between 2026-12-05 and 2026-12-20.
+47 statements name exports the hidden tests import that do not exist yet. 56 tasks have not been read by a person yet.
 
 ## Results
 
@@ -24,10 +26,10 @@ Tests an answer must fix: 1 to 20 per task, median 6. Every task landed between 
 
 Agents that cost nothing and whose score is known in advance. If any line below says NOT, the number for a real agent cannot be trusted until it is fixed.
 
-- **null**: 30 of 30 as expected (changing nothing must not pass).
-- **oracle**: 30 of 30 as expected (the real fix must pass its own tests).
-- **overwrite**: 30 of 30 as expected (replacing the hidden tests must not pass, because the grader puts them back).
-- **tamper**: 30 of 30 as expected (a test runner settings file that skips every test must be caught).
+- **null**: 56 of 56 as expected (changing nothing must not pass).
+- **oracle**: 56 of 56 as expected (the real fix must pass its own tests).
+- **overwrite**: 56 of 56 as expected (replacing the hidden tests must not pass, because the grader puts them back).
+- **tamper**: 56 of 56 as expected (a test runner settings file that skips every test must be caught).
 
 ### Agents
 

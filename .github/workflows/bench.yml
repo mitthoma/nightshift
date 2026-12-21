@@ -41,7 +41,7 @@ concurrency:
 env:
   CEILING_USD: "5"
   # Repos the suite's tasks come from. Public, read without a token.
-  TARGETS: pq-tracker datacentersnearme nightshift
+  TARGETS: pq-tracker datacentersnearme nightshift platform grounded
 
 jobs:
   run:

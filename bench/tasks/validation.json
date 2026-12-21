@@ -161,58 +161,28 @@
   },
   {
     "id": "datacentersnearme-a100c4c",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@/lib, @/test, @testing-library/react, @testing-library/user-event, maplibre-gl, next, react, react-dom, topojson-client, us-atlas, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "datacentersnearme-cbe2a7f",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (topojson-client, us-atlas, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "datacentersnearme-1f2e877",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "datacentersnearme-3ca9de7",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@/lib, @/test, @testing-library/react, @testing-library/user-event, maplibre-gl, react, topojson-client, us-atlas, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "datacentersnearme-76680f3",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@/lib, @testing-library/react, maplibre-gl, react, topojson-client, us-atlas, vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "datacentersnearme-d225f2d",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "datacentersnearme-49b61d6",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "datacentersnearme-7b1c458",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "datacentersnearme-7b875cc",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@/lib, @/test, @testing-library/react, @testing-library/user-event, maplibre-gl, react, topojson-client, us-atlas, vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "datacentersnearme-3e3a5fe",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "datacentersnearme-7191bfe",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "grounded-pr18",
@@ -330,54 +300,24 @@
     "detail": "2563 non-test lines changed."
   },
   {
-    "id": "grounded-4471cd0",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@huggingface/transformers), and installing them was not allowed for this run."
-  },
-  {
-    "id": "grounded-6b29fbe",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (jest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "grounded-pr12",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@huggingface/transformers), and installing them was not allowed for this run."
-  },
-  {
-    "id": "grounded-pr13",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (jest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "grounded-pr17",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@electric-sql/pglite, @electric-sql/pglite-pgvector, @huggingface/transformers, pg), and installing them was not allowed for this run."
-  },
-  {
     "id": "grounded-72852e8",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@electric-sql/pglite, @electric-sql/pglite-pgvector, @huggingface/transformers, @vue/test-utils, h3, pg, vitest, vue), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "grounded-0dde0c6",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@electric-sql/pglite, @electric-sql/pglite-pgvector, @huggingface/transformers, h3, pg, vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "grounded-cc95164",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@huggingface/transformers, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "grounded-f892f98",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@electric-sql/pglite, @electric-sql/pglite-pgvector, @huggingface/transformers, pg, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "grounded-774e94c",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "nightshift-pr11",
@@ -511,33 +451,13 @@
   },
   {
     "id": "nightshift-84f55a3",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "nightshift-53e9140",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "nightshift-1885669",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "nightshift-3531cff",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "nightshift-e44952b",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "nightshift-396b5f6",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "platform-pr19",
@@ -605,74 +525,29 @@
     "detail": "The fix changed package.json dependencies, package.json devDependencies. Agents cannot install packages."
   },
   {
-    "id": "platform-8258489",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg), and installing them was not allowed for this run."
-  },
-  {
-    "id": "platform-pr2",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg), and installing them was not allowed for this run."
-  },
-  {
-    "id": "platform-pr3",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg), and installing them was not allowed for this run."
-  },
-  {
-    "id": "platform-pr14",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg), and installing them was not allowed for this run."
-  },
-  {
-    "id": "platform-pr15",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg), and installing them was not allowed for this run."
-  },
-  {
-    "id": "platform-pr16",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg), and installing them was not allowed for this run."
-  },
-  {
-    "id": "platform-pr17",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg), and installing them was not allowed for this run."
-  },
-  {
-    "id": "platform-pr18",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg), and installing them was not allowed for this run."
-  },
-  {
     "id": "platform-1c229b7",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@aws-sdk/client-secrets-manager, esbuild, pg, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "platform-0189313",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "platform-990104e",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (esbuild, pg, vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "platform-074e669",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "platform-9992909",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@aws-sdk/client-secrets-manager, pg, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "platform-6284d9c",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (pg, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "pq-tracker-pr32",
@@ -916,48 +791,33 @@
   },
   {
     "id": "pq-tracker-e08ddf6",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@/lib, @testing-library/react, @testing-library/user-event, next, react, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "pq-tracker-2a4e4d2",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
+    "reason": "cannot-run-here",
+    "detail": "Hidden tests that can't run where validation ran: scanner/cli.test.ts, scanner/scan.test.ts"
   },
   {
     "id": "pq-tracker-200bae8",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "pq-tracker-09ea218",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@testing-library/react, react, vitest), and installing them was not allowed for this run."
+    "reason": "cannot-run-here",
+    "detail": "Hidden tests that can't run where validation ran: scanner/cli.test.ts, scanner/scan.test.ts"
   },
   {
     "id": "pq-tracker-ec8cb81",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (@testing-library/react, react, vitest), and installing them was not allowed for this run."
+    "reason": "nothing-fails-before",
+    "detail": "Every hidden test already passes before the fix."
   },
   {
     "id": "pq-tracker-34ffd52",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "pq-tracker-61dfe05",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
-  },
-  {
-    "id": "pq-tracker-25cdeb0",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
+    "reason": "cannot-run-here",
+    "detail": "Hidden tests that can't run where validation ran: scanner/scan.test.ts"
   },
   {
     "id": "pq-tracker-dae1c0b",
-    "reason": "needs-install",
-    "detail": "The hidden tests need npm packages (vitest), and installing them was not allowed for this run."
+    "reason": "cannot-run-here",
+    "detail": "Hidden tests that can't run where validation ran: scanner/scan.test.ts"
   },
   {
     "id": "datacentersnearme-1915f7a",
@@ -973,6 +833,16 @@
     "id": "datacentersnearme-1c0d5a9",
     "reason": "duplicate",
     "detail": "Same tests as the pull request in datacentersnearme#pr12."
+  },
+  {
+    "id": "grounded-4471cd0",
+    "reason": "duplicate",
+    "detail": "Same tests as the pull request in grounded#pr12."
+  },
+  {
+    "id": "grounded-6b29fbe",
+    "reason": "duplicate",
+    "detail": "Same tests as the pull request in grounded#pr13."
   },
   {
     "id": "nightshift-3a89586",

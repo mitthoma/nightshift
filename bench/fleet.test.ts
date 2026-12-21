@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { detectSandbox, Ledger, runFleet, runStep, sandboxPrefix, Semaphore, type FleetLine } from './fleet.ts';
+import { canSandboxGrade, detectSandbox, Ledger, runFleet, runStep, sandboxPrefix, Semaphore, type FleetLine } from './fleet.ts';
 import { disagreements, levelStats, loadReport } from './load.ts';
 import { isRejection, mineRepo } from './mine.ts';
 import { buildFixture, META, type Fixture } from './test/fixture.ts';
@@ -72,7 +72,14 @@ describe('sandbox and steps', () => {
   it('only wraps steps that need no network', () => {
     expect(sandboxPrefix('none', false)).toEqual([]);
     expect(sandboxPrefix('netns', true)).toEqual([]);
-    expect(sandboxPrefix('netns', false).slice(0, 3)).toEqual(['unshare', '--net', '--map-root-user']);
+    expect(sandboxPrefix('netns', false, false).slice(0, 3)).toEqual(['unshare', '--net', '--map-root-user']);
+    expect(sandboxPrefix('netns', false, true).slice(0, 3)).toEqual(['unshare', '--net', 'sh']);
+  });
+
+  it('grades tasks that need Postgres outside a user namespace', () => {
+    expect(canSandboxGrade({ services: [] }, false)).toBe(true);
+    expect(canSandboxGrade({ services: ['postgres'] }, false)).toBe(false);
+    expect(canSandboxGrade({ services: ['postgres'] }, true)).toBe(true);
   });
 
   it('kills a step that runs past its time, children included', async () => {

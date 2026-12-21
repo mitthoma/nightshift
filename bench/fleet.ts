@@ -79,9 +79,23 @@ export type Sandbox = 'netns' | 'none';
 const LO_UP = path.join(path.dirname(new URL(import.meta.url).pathname), 'sandbox', 'lo-up.py');
 
 /** The command prefix that runs a step with no network but loopback. Empty when the step needs the network or there's no sandbox. */
-export function sandboxPrefix(sandbox: Sandbox, needsNetwork: boolean): string[] {
+export function sandboxPrefix(sandbox: Sandbox, needsNetwork: boolean, root = isRoot()): string[] {
   if (sandbox === 'none' || needsNetwork) return [];
-  return ['unshare', '--net', '--map-root-user', 'sh', '-c', `(ip link set lo up 2>/dev/null || python3 -I ${LO_UP}) && exec "$@"`, 'sandbox'];
+  // Real root can make a network namespace on its own. Anyone else needs a user namespace too, where they
+  // look like root but can't hand files to another user.
+  return ['unshare', '--net', ...(root ? [] : ['--map-root-user']), 'sh', '-c', `(ip link set lo up 2>/dev/null || python3 -I ${LO_UP}) && exec "$@"`, 'sandbox'];
+}
+
+function isRoot(): boolean {
+  return process.getuid?.() === 0;
+}
+
+/**
+ * Whether a grade step for this task can run in the sandbox. A throwaway Postgres runs as its own user,
+ * which needs real root; inside a user namespace it can't start, so those tasks grade outside it.
+ */
+export function canSandboxGrade(task: Pick<Task, 'services'>, root = isRoot()): boolean {
+  return root || task.services.length === 0;
 }
 
 /** Whether this machine can make an empty network namespace without root. */
@@ -187,6 +201,8 @@ export async function runFleet(plan: FleetPlan, options: FleetOptions): Promise<
   fs.mkdirSync(path.dirname(options.out), { recursive: true });
   fs.writeFileSync(options.out, '');
   fs.mkdirSync(options.workRoot, { recursive: true });
+  // Searchable but not readable by others, so the throwaway Postgres (its own user) can reach its folder under an attempt's temp.
+  fs.chmodSync(options.workRoot, 0o711);
 
   const one = async (task: Task, seed: number): Promise<void> => {
     const queued = now();
@@ -200,6 +216,8 @@ export async function runFleet(plan: FleetPlan, options: FleetOptions): Promise<
     const dir = fs.mkdtempSync(path.join(options.workRoot, `${task.id}-s${seed}-`));
     const tmp = path.join(dir, 'tmp');
     fs.mkdirSync(tmp);
+    fs.chmodSync(dir, 0o711);
+    fs.chmodSync(tmp, 0o1777);
     const specFile = path.join(dir, 'spec.json');
     const spec: StepSpec = { agent: plan.agent, task, seed, budgetUsd: plan.attemptBudgetUsd, reposDir: options.reposDir, cacheDir: options.cacheDir, allowInstall: false };
     fs.writeFileSync(specFile, JSON.stringify(spec));
@@ -220,7 +238,7 @@ export async function runFleet(plan: FleetPlan, options: FleetOptions): Promise<
 
     const releaseGrader = await graders.acquire();
     const gradeStart = now();
-    const graded = await runStep([...sandboxPrefix(options.sandbox, false), ...node, 'grade', specFile, attemptFile, gradeFile], testEnv(process.env, { TMPDIR: tmp }), plan.gradeTimeoutMs);
+    const graded = await runStep([...sandboxPrefix(options.sandbox, !canSandboxGrade(task)), ...node, 'grade', specFile, attemptFile, gradeFile], testEnv(process.env, { TMPDIR: tmp }), plan.gradeTimeoutMs);
     const gradeEnd = now();
     releaseGrader();
     const g: Grade = fs.existsSync(gradeFile)
