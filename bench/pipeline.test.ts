@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CONTROLS } from './agents.ts';
 import { grade } from './grade.ts';
 import { isRejection, mineRepo } from './mine.ts';
-import { execute } from './run.ts';
+import { agentByName, execute, prepareDeps } from './run.ts';
 import { buildFixture, META, type Fixture } from './test/fixture.ts';
 import type { Candidate, Task } from './types.ts';
 import { validate } from './validate.ts';
@@ -88,6 +88,17 @@ describe('grader controls', () => {
     }, 30_000);
   }
 
+  for (const [name, expected] of [
+    ['sim:1000:50', 'resolved'],
+    ['sim:0:50', 'unresolved'],
+  ] as const) {
+    it(`a simulated agent (${name}) goes through the real grader and scores ${expected}`, async () => {
+      const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'bench-out-')), 'r.jsonl');
+      const [g] = await execute({ agent: agentByName(name)!, tasks: [task], seeds: 1, attemptBudgetUsd: 1 }, { reposDir: reposDir(), cacheDir, allowInstall: false, out });
+      expect(g.verdict).toBe(expected);
+    }, 30_000);
+  }
+
   it('gives the null agent no credit for tests that were already passing', async () => {
     const g = await grade(fx.dir, task, { taskId: task.id, agent: 'null', seed: 0, patch: '', costUsd: 0, wallMs: 0, meta: {} }, { cacheDir, allowInstall: false });
     expect(g.failToPassRate).toBe(0);
@@ -144,4 +155,13 @@ describe('validation turns away what is not a task', () => {
     const result = await validate(path.join(fx.root, 'nope'), base(), { allowInstall: false, cacheDir, runs: 1 });
     expect(isRejection(result) && result.reason).toBe('error');
   }, 30_000);
+});
+
+describe('preparing dependencies', () => {
+  it('has nothing to install for a task whose tests need only Node, and says so', () => {
+    const lines: string[] = [];
+    const failed = prepareDeps([task], path.dirname(fx.dir), cacheDir, (l) => lines.push(l));
+    expect(failed).toEqual([]);
+    expect(lines).toEqual([`${task.id}: ready`]);
+  });
 });

@@ -9,9 +9,9 @@ import { restoredPaths, score } from './grade.ts';
 import { declarationOf, exportsOf, importsOf, interfaceHints, resolve } from './interface.ts';
 import { bucket, fingerprint, packageRoot, servicesFor, shape } from './mine.ts';
 import { classify, isTestConfig, packageJsonTampering, tamperedPaths, testEdits } from './paths.ts';
-import { controlCheck, resultsSection, suiteSection, summarize } from './report.ts';
-import { agentByName, budget, refusal, selectTasks } from './run.ts';
-import { detectRunner, invocation, nodeFlags, parseJestLike, parseNodeTest, testId, vitestProject } from './runners.ts';
+import { breakdown, controlCheck, resultsSection, runLabel, suiteSection, summarize } from './report.ts';
+import { agentByName, applyRewrites, budget, refusal, selectTasks } from './run.ts';
+import { detectRunner, invocation, nodeFlags, parseJestLike, parseNodeTest, testEnv, testId, vitestProject } from './runners.ts';
 import { beforeAfter, clean, compose, linkedIssue, parseMergeSubject } from './statement.ts';
 import { clusterBootstrap, horizon50, logistic, mean, pairedDifference, passAtK, quantile, rng, wilson } from './stats.ts';
 import type { Grade, Task } from './types.ts';
@@ -439,7 +439,7 @@ describe('workspace helpers', () => {
     expect(needsInstall(dir, ['test/a.test.ts'], 'node-test')).toBe(true);
     expect(needsInstall(dir, ['test/b.test.ts'], 'vitest')).toBe(true);
   });
-  it('links cached dependencies by lockfile, and installs only when allowed', () => {
+  it('copies cached dependencies by lockfile, and installs only when allowed', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-ws-'));
     const cache = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-cache-'));
     fs.writeFileSync(path.join(dir, 'a.test.ts'), "import pg from 'pg';");
@@ -450,8 +450,9 @@ describe('workspace helpers', () => {
     expect(provideDeps(dir, ['a.test.ts'], 'node-test', cache, false)).toBe(false);
     fs.mkdirSync(path.join(cache, key, 'node_modules'), { recursive: true });
     expect(provideDeps(dir, ['a.test.ts'], 'node-test', cache, false)).toBe(true);
-    expect(fs.lstatSync(path.join(dir, 'node_modules')).isSymbolicLink()).toBe(true);
+    expect(fs.lstatSync(path.join(dir, 'node_modules')).isDirectory()).toBe(true);
     expect(provideDeps(dir, ['a.test.ts'], 'node-test', cache, false)).toBe(true);
+    expect(fs.existsSync(path.join(dir, 'node_modules', 'node_modules'))).toBe(false);
   });
 });
 
@@ -478,5 +479,44 @@ describe('report', () => {
     expect(text).toContain('### Grader controls');
     expect(text).toContain('| claude | 3 | 1 |');
     expect(resultsSection([], tasks)).toContain('No paid agent has been run yet.');
+    expect(text).toContain('| Statement from | Tasks | Attempts | Resolved | Rate, 95% interval |');
+  });
+  it('splits a rate by a property of the task', () => {
+    const rows = breakdown([g(), g({ seed: 1, verdict: 'unresolved' }), g({ taskId: 't2' }), g({ taskId: 'gone' })], tasks, 'From', (t) => t.statementSource);
+    expect(rows[2].startsWith('| issue | 1 | 1 | 1 | 100% ')).toBe(true);
+    expect(rows[3].startsWith('| pull-request | 1 | 2 | 1 | 50% ')).toBe(true);
+  });
+});
+
+describe('hand-written statements', () => {
+  const base = { id: 'a', statement: '# old\n\nold body', interface: [{ module: 'src/m.ts', name: 'f', declaration: 'export function f(): void' }] } as unknown as Task;
+  const other = { id: 'b', statement: 'kept', interface: [] } as unknown as Task;
+
+  it('swaps in the rewrite, keeps the interface hints, and marks the task', () => {
+    const [a, b] = applyRewrites([base, other], { a: { title: 'New title', body: 'Say what to build.', why: 'the PR text said what was done' } });
+    expect(a.statement).toContain('# New title');
+    expect(a.statement).toContain('Say what to build.');
+    expect(a.statement).toContain('`src/m.ts`: `export function f(): void`');
+    expect(a.rewritten).toBe(true);
+    expect(b).toBe(other);
+    expect(base.statement).toBe('# old\n\nold body');
+  });
+
+  it('labels a run that used them', () => {
+    const g = { agent: 'claude:x' } as Grade;
+    expect(runLabel([g])).toBe('claude:x');
+    expect(runLabel([g, { ...g, rewritten: true }])).toBe('claude:x, rewritten statements');
+    expect(runLabel([])).toBe('');
+  });
+});
+
+describe('the environment tests run in', () => {
+  it('passes the basics and nothing secret', () => {
+    const env = testEnv({ PATH: '/bin', HOME: '/h', GH_TOKEN: 'x', AWS_SECRET_ACCESS_KEY: 'y', HTTPS_PROXY: 'p', NODE_OPTIONS: '--require x', ANTHROPIC_IDENTITY_TOKEN_FILE: '/t' });
+    expect(env).toEqual({ PATH: '/bin', HOME: '/h', CI: '1', NODE_ENV: 'test', FORCE_COLOR: '0', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' });
+  });
+
+  it('adds what a service needs, last', () => {
+    expect(testEnv({ PATH: '/bin' }, { DATABASE_URL: 'postgres://x', CI: 'true' })).toMatchObject({ DATABASE_URL: 'postgres://x', CI: 'true' });
   });
 });

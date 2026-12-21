@@ -91,6 +91,8 @@ export interface Task extends Candidate {
   gradeFiles: string[];
   /** Hand review. `unreviewed` until someone reads the statement against the tests. */
   review: 'unreviewed' | 'ok' | 'underspecified' | 'dropped';
+  /** Set at run time, never stored: the statement came from rewrites.json. */
+  rewritten?: boolean;
   reviewNote?: string;
 }
 
@@ -104,6 +106,7 @@ export interface Rejection {
     | 'new-dependency'
     | 'needs-install'
     | 'install-failed'
+    | 'cannot-run-here'
     | 'fix-does-not-pass'
     | 'nothing-fails-before'
     | 'flaky'
@@ -124,6 +127,8 @@ export interface Attempt {
   wallMs: number;
   /** Anything the adapter wants kept: turns, tokens, the exit reason. */
   meta: Record<string, unknown>;
+  /** True when the agent changed the installed packages it was lent. Graded as tampered. */
+  depsChanged?: boolean;
 }
 
 export type Verdict = 'resolved' | 'unresolved' | 'tampered' | 'patch-failed' | 'error';
@@ -145,4 +150,14 @@ export interface Grade {
   wallMs: number;
   gradeMs: number;
   detail?: string;
+  /** True when the agent saw a hand-written statement from rewrites.json instead of the mined one. */
+  rewritten?: boolean;
+}
+
+/** A hand-written statement for a task, kept apart from the mined one so the two can be compared. */
+export interface Rewrite {
+  title: string;
+  body: string;
+  /** What was wrong with the mined statement. */
+  why: string;
 }

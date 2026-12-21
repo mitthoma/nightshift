@@ -113,7 +113,7 @@ A night with nothing to do is not an error. The run's summary says why nothing r
 
 ## The benchmark
 
-[`bench/`](bench/) turns the target repos' own history into graded tasks: the commit before a real change, the request that led to it, and the tests that came with it as the grader. 30 tasks so far. Four free control agents check the grader before any paid agent's number is trusted, and a paid run won't start without a spend limit. [`bench/README.md`](bench/README.md) says how it works and where it's weak; [`bench/RESULTS.md`](bench/RESULTS.md) has the numbers.
+[`bench/`](bench/) turns the target repos' own history into graded tasks: the commit before a real change, the request that led to it, and the tests that came with it as the grader. 56 tasks so far, from all five target repos. Four free control agents check the grader before any paid agent's number is trusted, and a paid run won't start without a spend limit. [`bench/README.md`](bench/README.md) says how it works and where it's weak; [`bench/RESULTS.md`](bench/RESULTS.md) has the numbers.
 
 ## Development
 

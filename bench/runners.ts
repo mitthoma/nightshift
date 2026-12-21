@@ -155,6 +155,19 @@ export function parseJestLike(root: string, text: string, files: string[]): Pick
   return { tests, brokenFiles: [...broken].sort() };
 }
 
+// What the tests see of this process's environment. Everything else (tokens, cloud keys, proxy
+// settings, NODE_OPTIONS, the machine's git settings) stays out: the tests are the target repo's code,
+// and an agent's patch is in them.
+const PASSED_ENV = ['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'LC_ALL', 'TZ', 'USER', 'SHELL', 'TERM'];
+
+/** The environment a test run gets: a short allowlist from `from`, the runner's settings, then `extra`. Pure. */
+export function testEnv(from: NodeJS.ProcessEnv, extra: Record<string, string | undefined> = {}): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = {};
+  for (const name of PASSED_ENV) if (from[name] !== undefined) env[name] = from[name];
+  // The machine's git settings (signing, hooks, identity) aren't the repo's, and tests that run git shouldn't see them.
+  return { ...env, CI: '1', NODE_ENV: 'test', FORCE_COLOR: '0', GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', ...extra };
+}
+
 export interface RunOptions {
   env?: Record<string, string | undefined>;
   timeoutMs?: number;
@@ -171,7 +184,7 @@ export function runTests(root: string, kind: RunnerKind, files: string[], packag
       encoding: 'utf8',
       timeout: options.timeoutMs ?? 10 * 60_000,
       maxBuffer: 64 * 1024 * 1024,
-      env: { ...process.env, CI: '1', NODE_ENV: 'test', FORCE_COLOR: '0', ...options.env },
+      env: testEnv(process.env, options.env),
     });
     if (result.error && (result.error as NodeJS.ErrnoException).code === 'ENOENT') throw result.error;
     const text = fs.existsSync(inv.output) ? fs.readFileSync(inv.output, 'utf8') : '';

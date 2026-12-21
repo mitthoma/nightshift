@@ -51,13 +51,19 @@ export interface AgentSummary {
   horizonLines?: number;
 }
 
+/** The agent's name, plus a note when some of its tasks had hand-written statements. */
+export function runLabel(grades: Grade[]): string {
+  const agent = grades[0]?.agent ?? '';
+  return grades.some((g) => g.rewritten) ? `${agent}, rewritten statements` : agent;
+}
+
 export function summarize(grades: Grade[], tasks: Task[]): AgentSummary {
   const resolved = grades.filter((g) => g.verdict === 'resolved').length;
   const sizeOf = new Map(tasks.map((t) => [t.id, t.size.sourceLines]));
   const clusterOf = new Map(tasks.map((t) => [t.id, t.cluster]));
   const scored = grades.filter((g) => sizeOf.has(g.taskId) && g.verdict !== 'error');
   return {
-    agent: grades[0]?.agent ?? '',
+    agent: runLabel(grades),
     attempts: grades.length,
     resolved,
     wilson: wilson(resolved, grades.length),
@@ -105,8 +111,31 @@ export function resultsSection(files: Grade[][], tasks: Task[]): string {
       const s = summarize(g, tasks);
       lines.push(`| ${s.agent} | ${s.attempts} | ${s.resolved} | ${ci(s.byTask)} | ${s.tampered} | ${s.testEdits} | $${s.costUsd.toFixed(2)} | ${s.horizonLines === undefined ? 'n/a' : `${Math.round(s.horizonLines)} lines`} |`);
     }
+    lines.push('', 'The splits below use Wilson intervals over attempts. Tries of the same task are not independent, so these intervals are narrower than they should be; read them as rough.');
+    for (const g of real) {
+      lines.push('', `#### ${runLabel(g)}, split`, '', ...breakdown(g, tasks, 'Statement from', (t) => t.statementSource), '', ...breakdown(g, tasks, 'Size', (t) => t.size.bucket), '', ...breakdown(g, tasks, 'Repo', (t) => t.repo.split('/')[1]));
+    }
   } else lines.push('No paid agent has been run yet.');
   return lines.join('\n');
+}
+
+/** Resolve rate split by some property of the task, with Wilson intervals. Pure. */
+export function breakdown(grades: Grade[], tasks: Task[], label: string, key: (t: Task) => string): string[] {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const groups = new Map<string, { n: number; k: number; tasks: Set<string> }>();
+  for (const g of grades) {
+    const t = byId.get(g.taskId);
+    if (!t) continue;
+    const name = key(t);
+    const entry = groups.get(name) ?? { n: 0, k: 0, tasks: new Set<string>() };
+    entry.n++;
+    if (g.verdict === 'resolved') entry.k++;
+    entry.tasks.add(t.id);
+    groups.set(name, entry);
+  }
+  const lines = [`| ${label} | Tasks | Attempts | Resolved | Rate, 95% interval |`, '|---|---|---|---|---|'];
+  for (const [name, e] of [...groups].sort()) lines.push(`| ${name} | ${e.tasks.size} | ${e.n} | ${e.k} | ${ci(wilson(e.k, e.n))} |`);
+  return lines;
 }
 
 export function readGrades(file: string): Grade[] {

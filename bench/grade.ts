@@ -11,7 +11,7 @@ import { classify, tamperedPaths, testEdits } from './paths.ts';
 import { runTests } from './runners.ts';
 import { startServices } from './services.ts';
 import type { Attempt, Grade, Task, TestReport } from './types.ts';
-import { applyPatch, materialize, overlay, patchPaths, provideDeps, tempDir } from './workspace.ts';
+import { applyPatch, materialize, overlay, patchPaths, provideDeps, releaseDeps, tempDir } from './workspace.ts';
 
 export interface GradeOptions {
   cacheDir: string;
@@ -50,6 +50,7 @@ export async function grade(repoDir: string, task: Task, attempt: Attempt, optio
     wallMs: attempt.wallMs,
     gradeMs: 0,
   };
+  if (attempt.depsChanged) return { ...base, verdict: 'tampered', tamperedPaths: ['node_modules'], gradeMs: 0 };
   const dir = path.join(tempDir(`bench-grade-${task.id}-`), 'repo');
   try {
     materialize(repoDir, task.base, dir);
@@ -72,6 +73,8 @@ export async function grade(repoDir: string, task: Task, attempt: Attempt, optio
     } finally {
       services.stop();
     }
+    // The patch's code ran in those tests. If it wrote into the shared packages, the result can't be trusted.
+    if (!releaseDeps(dir)) return { ...base, verdict: 'tampered', tamperedPaths: ['node_modules'], gradeMs: Date.now() - started };
     return { ...base, ...score(task, report), gradeMs: Date.now() - started };
   } catch (error) {
     return { ...base, verdict: 'error', detail: String((error as Error).message ?? error).slice(0, 500), gradeMs: Date.now() - started };

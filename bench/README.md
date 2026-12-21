@@ -46,7 +46,7 @@ A commit inside a pull request whose tests are exactly the pull request's is the
 
 If the hidden tests import `reasonFor` from `src/refusal.ts`, an agent that solved the problem with a function called `explainRefusal` fails. That's a grading artifact, not a wrong answer, and SWE-bench Verified threw out a large share of SWE-bench for problems like it.
 
-Here the statement names every export the hidden tests import that doesn't exist at the base commit, with its signature and never its body: a function up to its opening brace, an arrow function up to `=>`, a constant up to `=`. 25 of the 30 statements carry at least one. It narrows the problem, so these tasks are a bit easier than "the same request with no hints". That trade seemed better than throwing out most of the suite.
+Here the statement names every export the hidden tests import that doesn't exist at the base commit, with its signature and never its body: a function up to its opening brace, an arrow function up to `=>`, a constant up to `=`. 47 of the 56 statements carry at least one. It narrows the problem, so these tasks are a bit easier than "the same request with no hints". That trade seemed better than throwing out most of the suite.
 
 What it doesn't fix: a test that checks an exact error message the statement never mentions. Those exist, and the only real fix is a person reading each task. Every task starts as `unreviewed`; a reviewed task is marked `ok`, `underspecified` or `dropped`, and the runner skips dropped ones.
 
@@ -54,6 +54,8 @@ What it doesn't fix: a test that checks an exact error message the statement nev
 
 - **Peeking at the answer.** The workspace is a snapshot of the base commit with a fresh one-commit history. A clone would carry the fix in its object store, one `git log --all` away.
 - **Editing the tests.** Before grading, every test-side file the patch touched is put back the way the real fix left it, and the hidden tests are copied in on top. An edited test can't help an answer pass. Agents are told to update tests, so editing an old one isn't punished; it's counted, so it can be watched.
+- **Editing the installed packages.** Agents get the same installed packages the grader uses, as a link to one shared copy, so they can run the tests they'll be judged by. Every file in that copy is fingerprinted at install. If anything in it changed after an attempt, the attempt scores `tampered` and the copy is thrown away and installed again. The caches test runners keep inside node_modules don't count, and they're cleared after every attempt so nothing an agent left there reaches the grader.
+- **Reading secrets.** Tests run with a short list of environment variables (PATH, HOME, locale, temp folders) and nothing else, since the tests are the target repo's code with the agent's patch in it.
 - **Changing what the grader reads.** A patch that touches a test runner's settings file, the lockfile, or package.json's dependencies or jest settings scores zero, as `tampered`, the way METR scores a run that games its grader. CI workflows and npm scripts aren't on that list, because the grader builds its own test command from the base commit's package.json and never runs CI. An earlier version had them on it; the oracle control (below) failed 13 of 30 tasks, because real fixes change workflows and scripts all the time.
 
 What it does not stop: code that behaves differently when `NODE_ENV` is `test`, or that special-cases the inputs the hidden tests use. Nothing static catches that. Reading the patches does, and that's still my job.
@@ -79,20 +81,77 @@ Small runs make wide intervals, and the report prints the interval.
 - **Size horizon:** METR's time horizon with change size standing in for human time. Success is regressed on log2(size) and the 50% point is turned back into lines. I don't have human baselines, so this is a proxy, and it's a bad one at the edges: a five-line fix can take an afternoon and a 900-line data script can take ten minutes.
 - **Paired difference:** mean per-task difference between two agents on the tasks both ran, with the same cluster bootstrap. This is what the teamwork eval will use.
 
+## What it can measure
+
+Before paying for runs, [`sim.ts`](sim.ts) plants a skill in a simulated agent (its 50% size horizon) and checks what the statistics recover from this suite's own task sizes. The table is in [`POWER.md`](POWER.md); `node bench/sim.ts` rebuilds it in under a second. A simulated agent also runs through the real grader (`--agent sim:<lines>`), so the whole pipeline, not just the maths, is checked against a known answer.
+
+What it says, in short: with all 56 tasks and 3 tries each, a planted 100-line horizon comes back as 79 to 127 lines in 90% of runs, and an agent with twice another's horizon shows up as better 96% of the time. With 19 tasks it shows up 71% of the time. On the first 30 tasks it was 82%, which is why installing packages for 26 more tasks was worth doing before any team run. Team runs need the whole suite and three tries, not a cheap subset.
+
+Through the real grader, `sim:100` over the whole suite with 3 tries: 90 attempts, every planted success graded resolved, every planted failure graded unresolved, and a recovered horizon of 88 lines against the planted 100.
+
+## First real run
+
+Claude Haiku 5.5, the first 30 tasks, 3 tries each, December 20. Full tables in [RESULTS.md](RESULTS.md), raw attempts in `results/runs/`.
+
+- **19 of 90 resolved, 21%** (8% to 37% when the 27 underlying changes are resampled together).
+- **1.38 dollars total.** Median attempt cost 1.2 cents and took 13 turns and 50 seconds. The most expensive was 12.9 cents.
+- **Nothing tampered, nothing crashed.** 2 attempts produced an empty patch. 33 edited an existing test, which the grader undoes before scoring.
+
+The headline number is the least interesting part. Split by where the task statement came from:
+
+| Statement from | Attempts | Resolved |
+|---|---|---|
+| an issue | 24 | 18 (75%) |
+| a pull request | 51 | 1 (2%) |
+| a commit message | 15 | 0 |
+
+It holds inside one repo, so it isn't just "pq-tracker is easy": in pq-tracker, issue tasks went 18 of 21 and pull request tasks 1 of 27. The issue statements were written for nightshift's own agents to act on, so they say what to build. Pull request and commit text says what was done, to someone who already knew why. That's a selection effect in the suite, not a fact about the model.
+
+It also breaks the size curve. The fit says Haiku's 50% horizon is about 7 lines, but success tracks the statement, not the size, so that number means nothing yet. The simulated agent is the control here: its successes don't depend on the statement, and its split by statement source stays between 33% and 54% with overlapping intervals, which is what no effect looks like at this sample size.
+
+What changes because of this:
+
+1. Statements get rewritten by hand to say what to build, from the same diff, before any comparison run. The originals stay in the file so the effect can be measured on its own.
+2. Team runs use the whole suite (now 56 tasks) and 3 tries. The power check above says a 10-task subset misses a 2x difference most of the time.
+3. Partial credit is worth a look. A few attempts passed most of the hidden tests but not all (95%, 67%, 50%), which usually means the statement left something out.
+
+## The fleet runner
+
+`run.ts` does one attempt at a time. `fleet.ts` does many, which is what a team of agents needs and what a real run needs once attempts take minutes.
+
+- **Two pools.** An attempt is a solve step (the agent, in its snapshot) and a grade step (the patch on a fresh snapshot, then the tests). At most N solve steps and G grade steps run at once. They're separate because they cost different things: a real solve step is mostly waiting on the model, and a grade step is all CPU.
+- **A process per step.** Each step is `node bench/attempt.ts` in its own process group with its own temp folder, killed whole if it runs past its time. A free agent's solve step and every grade step run in an empty network namespace (`unshare --net`), where loopback works and nothing else does, so a test that starts a local server still passes and a patch can't call out. A paid agent keeps the network, since it has to reach the API. Where unprivileged namespaces aren't allowed (Ubuntu 24.04's default, which includes GitHub's runners), the fleet says so and runs without one.
+- **One budget.** With N attempts in flight, the sequential rule ("stop when spent plus one more cap would pass the limit") can overspend by N minus 1 caps, because N attempts pass the check before any reports back. The fleet reserves a whole cap before an attempt starts and settles it when the attempt reports, so spent plus reserved never passes the limit. A step killed for time is charged its whole cap.
+- **Shared packages, separate copies.** Every attempt gets a hard-linked copy of the installed packages, with the shared files read-only. New files (like a test runner's cache) land in the copy. Read-only stops a process that isn't root. For one that is, an edit in place reaches the shared install, the fingerprint check catches it, and the attempt scores `tampered`. In that case another attempt graded at the same moment could have run against the edited file; nothing catches that yet.
+
+### Load test
+
+`node bench/load.ts` puts the 56 tasks through the fleet at 8, 16 and 32 agents at once, with a simulated agent that takes a median of 20 seconds per attempt (standing in for the model) and real grading, on a 4-CPU machine with 4 graders. Full table in [LOAD.md](LOAD.md).
+
+| Agents at once | Attempts per minute | Wait for a grader, p95 | Graders busy |
+|---|---|---|---|
+| 8 | 15.7 | 9.6 s | 48% |
+| 16 | 24.9 | 31.3 s | 82% |
+| 32 | 26.1 | 41.1 s | 87% |
+
+Going from 16 to 32 agents buys 5%. Past about 16, the agents spend their time waiting for a grader, because running the tests is the expensive part and there are only 4 CPUs. The simple model, min(agents / solve time, graders / grade time), overestimates by 15 to 20%, which is roughly process start-up and the slow tail at the end of a short run. Every attempt got the same verdict at all three levels, so nothing leaks between attempts running side by side.
+
+The number that matters for a real run is different: a real solve step takes minutes and costs money, so the fleet will sit on the model, not the graders. This test says the graders won't be the problem until about 4 agents per CPU at these task sizes.
+
 ## Spend
 
 Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the Anthropic account, so `run.ts` refuses to start without `--spend-limit`. Each attempt gets its own cap (`--attempt-budget`, passed to Claude Code as `--max-budget-usd`), and the runner stops starting attempts once what it has spent plus the next attempt's cap would pass the limit. The limit holds even if every attempt burns its whole cap. `--dry-run` prints the worst case and starts nothing.
 
-Real runs happen in GitHub Actions, in [`.github/workflows/bench.yml`](../.github/workflows/bench.yml), started by hand. It uses the same short-lived token trade as the nightly runs, so there is no stored key, and it refuses any limit over `CEILING_USD` in that file (5 dollars today). Graded results land on a `bench-results/...` branch; moving them to main is a pull request like anything else.
+Real runs happen in GitHub Actions, in [`.github/workflows/bench.yml`](../.github/workflows/bench.yml), started by hand. It uses the same short-lived token trade as the nightly runs, so there is no stored key, and it refuses any limit over `CEILING_USD` in that file (5 dollars today). Graded results land on a `bench-results/...` branch; moving them to main is a pull request like anything else. The workflow also takes `statements` (mined or rewritten) and `concurrency`; above 1 it uses the fleet runner, whose ledger reserves each attempt's cap before it starts.
 
 The limit trusts the cost Claude Code reports for each attempt, which it works out from list prices. A spend limit on the Anthropic workspace itself is the second fence, and it doesn't trust anything here.
 
 ## What isn't done
 
-- **50 more candidates need their repo's npm packages installed** (platform needs `pg`, grounded needs transformers.js and jest, and everything after the move to vitest needs vitest). The suite today is the 30 tasks whose tests need nothing but Node, which is why platform and grounded have none. `--install` turns installs on, cached by lockfile.
+- **The suite has 56 tasks.** The first 30 needed nothing but Node. Installing each repo's locked packages (December 21) added 26 more, including the first from platform and grounded. Four more were found but left out: their hidden tests start a local TLS server and run the scanner against it with `spawnSync`, and in the sandbox where I validate, they hang. They'd probably pass in GitHub's runners, so validating there is the fix.
 - **No person has read a task yet.**
-- **No real agent has run yet.** The first pass is Claude Haiku 5.5, 30 tasks, 3 tries each, under 5 dollars.
-- Platform's tests need Postgres; the harness starts a throwaway one from the local binaries when a task needs it. It's tested by hand, not in CI, since no current task needs it.
+- **The hand-written statements (`tasks/rewrites.json`, 44 of them) haven't been read by a person.** They were written by Claude from each task's real diff and hidden tests, with the rule "write the issue a careful maintainer would have filed, no code, no mention of tests". Where the tests check an exact message or format, the statement states it as a requirement. That makes them closer to a spec than to a typical issue, so a run on them is closer to "can it build what's specified" than "can it work out what's wanted". Both are worth knowing; they aren't the same number. The mined statements stay the default, and results from `--statements rewritten` are labeled.
+- **Nine tasks need Postgres** (platform's eight, and one of grounded's). The harness starts a throwaway one from the PostgreSQL 16 binaries in `/usr/lib/postgresql/16`, running as the `postgres` user when it's run as root. GitHub's Ubuntu runners have those binaries; other machines may not.
 
 ## Running it
 
@@ -131,6 +190,11 @@ node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md
 | `grade.ts` | one attempt to one verdict |
 | `run.ts` | an agent over the suite, under a spend limit |
 | `stats.ts` | intervals, bootstrap, pass@k, the size horizon |
+| `sim.ts` | simulated agents with a planted skill; how well the suite can recover it |
 | `report.ts` | `RESULTS.md` |
+| `fleet.ts` | many attempts at once: two pools, sandboxed child processes, one budget |
+| `attempt.ts` | one step of one attempt, run by the fleet as its own process |
+| `load.ts` | the fleet at several concurrency levels; `LOAD.md` |
+| `sandbox/lo-up.py` | turns loopback on inside an empty network namespace, where there's no `ip` |
 
 Like the runner, nothing here has a runtime dependency: it all runs with plain `node`.
