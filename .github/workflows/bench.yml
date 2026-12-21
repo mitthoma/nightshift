@@ -31,6 +31,15 @@ on:
         description: The most one attempt may spend.
         type: string
         default: "0.15"
+      statements:
+        description: mined (from issues, pull requests and commits) or rewritten (bench/tasks/rewrites.json).
+        type: choice
+        options: [mined, rewritten]
+        default: mined
+      concurrency:
+        description: Attempts at once. 1 uses run.ts; more uses the fleet runner, which reserves each attempt's cap.
+        type: string
+        default: "1"
 
 permissions: {}
 
@@ -101,6 +110,8 @@ jobs:
           MODEL: ${{ inputs.model }}
           SEEDS: ${{ inputs.seeds }}
           TASKS: ${{ inputs.tasks }}
+          STATEMENTS: ${{ inputs.statements }}
+          CONCURRENCY: ${{ inputs.concurrency }}
           LIMIT: ${{ inputs.spend_limit_usd }}
           ATTEMPT: ${{ inputs.attempt_budget_usd }}
         run: |
@@ -122,13 +133,20 @@ jobs:
           ( while sleep 120; do fetch_identity || true; done ) &
           refresher=$!
 
-          name="$(date -u +%Y-%m-%d)-${MODEL//[^A-Za-z0-9.-]/_}-${GITHUB_RUN_ID}"
+          name="$(date -u +%Y-%m-%d)-${MODEL//[^A-Za-z0-9.-]/_}-${STATEMENTS}-${GITHUB_RUN_ID}"
           echo "NAME=$name" >> "$GITHUB_ENV"
+          case "$CONCURRENCY" in ''|*[!0-9]*) echo "::error::concurrency must be a whole number."; exit 1;; esac
+          if [ "$CONCURRENCY" -gt 1 ]; then
+            runner=(bench/fleet.ts --concurrency "$CONCURRENCY" --graders "$(nproc)")
+          else
+            runner=(bench/run.ts)
+          fi
           set +e
           # The agents' own commands do not get the means to ask GitHub for another statement.
           env -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u ACTIONS_ID_TOKEN_REQUEST_URL \
-            node bench/run.ts --agent "claude:$MODEL" --repos .. --tasks "$TASKS" --seeds "$SEEDS" \
-              --attempt-budget "$ATTEMPT" --spend-limit "$LIMIT" --out "bench/results/runs/$name.jsonl"
+            node "${runner[@]}" --agent "claude:$MODEL" --repos .. --tasks "$TASKS" --seeds "$SEEDS" \
+              --statements "$STATEMENTS" --attempt-budget "$ATTEMPT" --spend-limit "$LIMIT" \
+              --out "bench/results/runs/$name.jsonl"
           code=$?
           set -e
           kill "$refresher" 2>/dev/null || true

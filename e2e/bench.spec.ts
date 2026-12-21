@@ -83,6 +83,14 @@ test.describe('bench', () => {
     const lines = fs.readFileSync(fleetOut, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
     expect(lines.map((l) => l.verdict)).toEqual(['resolved', 'resolved']);
 
+    // Hand-written statements, from rewrites.json next to the suite, are used and marked.
+    fs.writeFileSync(path.join(out, 'rewrites.json'), JSON.stringify({ 'calc-pr2': { title: 'Multiply', body: 'Add multiplication.', why: 'test' } }));
+    const rewrittenOut = path.join(out, 'fleet-rewritten.jsonl');
+    const rewritten = await bench('fleet', ['--agent', 'oracle', '--suite', suite, '--repos', fx.root, '--concurrency', '1', '--statements', 'rewritten', '--out', rewrittenOut]);
+    expect(rewritten.code, rewritten.stderr).toBe(0);
+    expect(JSON.parse(fs.readFileSync(rewrittenOut, 'utf8').trim()).rewritten).toBe(true);
+    expect((await bench('fleet', ['--agent', 'oracle', '--suite', suite, '--statements', 'improved'])).code).toBe(2);
+
     // And a tiny load test over it.
     const load = await bench('load', ['--suite', suite, '--repos', fx.root, '--levels', '1,2', '--latency', '0.2', '--graders', '1', '--out-dir', out]);
     expect(load.code, load.stderr).toBe(0);

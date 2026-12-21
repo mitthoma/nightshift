@@ -2,6 +2,7 @@
 //
 //   node bench/fleet.ts --agent <name> --concurrency N [--graders G] [--seeds S] [--tasks all|id,id]
 //                       [--spend-limit USD --attempt-budget USD] [--out FILE] [--sandbox auto|netns|none]
+//                       [--statements mined|rewritten]
 //
 // An attempt is two steps. Solve runs the agent in a snapshot and returns a patch; at most N solve
 // steps run at once. Grade applies the patch to a fresh snapshot and runs the tests; at most G run at
@@ -267,7 +268,7 @@ function flag(args: string[], name: string): string | undefined {
 }
 
 if (import.meta.main) {
-  const { agentByName, refusal, selectTasks } = await import('./run.ts');
+  const { agentByName, loadTasks, refusal } = await import('./run.ts');
   const args = process.argv.slice(2);
   const name = flag(args, '--agent');
   const agent = name ? agentByName(name) : undefined;
@@ -275,8 +276,7 @@ if (import.meta.main) {
     console.error('usage: node bench/fleet.ts --agent <name> --concurrency N [--graders G] [--seeds S] [--tasks all|id,id] [--spend-limit USD] [--attempt-budget USD] [--out FILE] [--sandbox auto|netns|none]');
     process.exit(2);
   }
-  const suite = flag(args, '--suite') ?? path.join(HERE, 'tasks', 'tasks.json');
-  const tasks = selectTasks(JSON.parse(fs.readFileSync(suite, 'utf8')) as Task[], flag(args, '--tasks'));
+  const tasks = loadTasks(args);
   const limit = flag(args, '--spend-limit');
   const plan: FleetPlan = {
     agent: name,

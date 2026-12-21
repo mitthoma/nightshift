@@ -174,6 +174,23 @@ export function applyRewrites(tasks: Task[], rewrites: Record<string, Rewrite>):
   return tasks.map((t) => (rewrites[t.id] ? { ...t, statement: compose(rewrites[t.id].title, rewrites[t.id].body, t.interface), rewritten: true } : t));
 }
 
+/**
+ * The tasks a command line asks for: --suite (default this suite), --tasks, and --statements mined or
+ * rewritten. Exits with a usage error on a bad --statements.
+ */
+export function loadTasks(args: string[]): Task[] {
+  const here = path.dirname(new URL(import.meta.url).pathname);
+  const suite = flag(args, '--suite') ?? path.join(here, 'tasks', 'tasks.json');
+  const which = flag(args, '--statements') ?? 'mined';
+  if (which !== 'mined' && which !== 'rewritten') {
+    console.error('--statements must be mined or rewritten');
+    process.exit(2);
+  }
+  const rewritesFile = path.join(path.dirname(suite), 'rewrites.json');
+  const rewrites = which === 'rewritten' && fs.existsSync(rewritesFile) ? (JSON.parse(fs.readFileSync(rewritesFile, 'utf8')) as Record<string, Rewrite>) : {};
+  return applyRewrites(selectTasks(JSON.parse(fs.readFileSync(suite, 'utf8')) as Task[], flag(args, '--tasks')), rewrites);
+}
+
 export function selectTasks(all: Task[], spec: string | undefined): Task[] {
   const usable = all.filter((t) => t.review !== 'dropped');
   if (!spec || spec === 'all') return usable;
@@ -203,15 +220,7 @@ if (import.meta.main) {
     console.error('usage: node bench/run.ts --agent <oracle|null|overwrite|tamper|claude[:model]> [--tasks all|id,id] [--seeds N] [--spend-limit USD] [--attempt-budget USD] [--dry-run]');
     process.exit(2);
   }
-  const suite = flag(args, '--suite') ?? path.join(here, 'tasks', 'tasks.json');
-  const which = flag(args, '--statements') ?? 'mined';
-  if (which !== 'mined' && which !== 'rewritten') {
-    console.error('--statements must be mined or rewritten');
-    process.exit(2);
-  }
-  const rewritesFile = path.join(path.dirname(suite), 'rewrites.json');
-  const rewrites = which === 'rewritten' && fs.existsSync(rewritesFile) ? (JSON.parse(fs.readFileSync(rewritesFile, 'utf8')) as Record<string, Rewrite>) : {};
-  const tasks = applyRewrites(selectTasks(JSON.parse(fs.readFileSync(suite, 'utf8')) as Task[], flag(args, '--tasks')), rewrites);
+  const tasks = loadTasks(args);
   const limit = flag(args, '--spend-limit') ?? process.env.BENCH_SPEND_LIMIT_USD;
   const plan: RunPlan = {
     agent,
