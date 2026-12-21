@@ -142,7 +142,7 @@ The number that matters for a real run is different: a real solve step takes min
 
 Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the Anthropic account, so `run.ts` refuses to start without `--spend-limit`. Each attempt gets its own cap (`--attempt-budget`, passed to Claude Code as `--max-budget-usd`), and the runner stops starting attempts once what it has spent plus the next attempt's cap would pass the limit. The limit holds even if every attempt burns its whole cap. `--dry-run` prints the worst case and starts nothing.
 
-Real runs happen in GitHub Actions, in [`.github/workflows/bench.yml`](../.github/workflows/bench.yml), started by hand. It uses the same short-lived token trade as the nightly runs, so there is no stored key, and it refuses any limit over `CEILING_USD` in that file (5 dollars today). Graded results land on a `bench-results/...` branch; moving them to main is a pull request like anything else.
+Real runs happen in GitHub Actions, in [`.github/workflows/bench.yml`](../.github/workflows/bench.yml), started by hand. It uses the same short-lived token trade as the nightly runs, so there is no stored key, and it refuses any limit over `CEILING_USD` in that file (5 dollars today). Graded results land on a `bench-results/...` branch; moving them to main is a pull request like anything else. The workflow also takes `statements` (mined or rewritten) and `concurrency`; above 1 it uses the fleet runner, whose ledger reserves each attempt's cap before it starts.
 
 The limit trusts the cost Claude Code reports for each attempt, which it works out from list prices. A spend limit on the Anthropic workspace itself is the second fence, and it doesn't trust anything here.
 
