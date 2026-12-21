@@ -9,7 +9,7 @@ import { restoredPaths, score } from './grade.ts';
 import { declarationOf, exportsOf, importsOf, interfaceHints, resolve } from './interface.ts';
 import { bucket, fingerprint, packageRoot, servicesFor, shape } from './mine.ts';
 import { classify, isTestConfig, packageJsonTampering, tamperedPaths, testEdits } from './paths.ts';
-import { controlCheck, resultsSection, suiteSection, summarize } from './report.ts';
+import { breakdown, controlCheck, resultsSection, suiteSection, summarize } from './report.ts';
 import { agentByName, budget, refusal, selectTasks } from './run.ts';
 import { detectRunner, invocation, nodeFlags, parseJestLike, parseNodeTest, testId, vitestProject } from './runners.ts';
 import { beforeAfter, clean, compose, linkedIssue, parseMergeSubject } from './statement.ts';
@@ -478,5 +478,11 @@ describe('report', () => {
     expect(text).toContain('### Grader controls');
     expect(text).toContain('| claude | 3 | 1 |');
     expect(resultsSection([], tasks)).toContain('No paid agent has been run yet.');
+    expect(text).toContain('| Statement from | Tasks | Attempts | Resolved | Rate, 95% interval |');
+  });
+  it('splits a rate by a property of the task', () => {
+    const rows = breakdown([g(), g({ seed: 1, verdict: 'unresolved' }), g({ taskId: 't2' }), g({ taskId: 'gone' })], tasks, 'From', (t) => t.statementSource);
+    expect(rows[2].startsWith('| issue | 1 | 1 | 1 | 100% ')).toBe(true);
+    expect(rows[3].startsWith('| pull-request | 1 | 2 | 1 | 50% ')).toBe(true);
   });
 });

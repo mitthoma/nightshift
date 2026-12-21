@@ -87,6 +87,32 @@ What it says, in short: with all 30 tasks and 3 tries each, a planted 100-line h
 
 Through the real grader, `sim:100` over the whole suite with 3 tries: 90 attempts, every planted success graded resolved, every planted failure graded unresolved, and a recovered horizon of 88 lines against the planted 100.
 
+## First real run
+
+Claude Haiku 5.5, all 30 tasks, 3 tries each, December 20. Full tables in [RESULTS.md](RESULTS.md), raw attempts in `results/runs/`.
+
+- **19 of 90 resolved, 21%** (8% to 37% when the 27 underlying changes are resampled together).
+- **1.38 dollars total.** Median attempt cost 1.2 cents and took 13 turns and 50 seconds. The most expensive was 12.9 cents.
+- **Nothing tampered, nothing crashed.** 2 attempts produced an empty patch. 33 edited an existing test, which the grader undoes before scoring.
+
+The headline number is the least interesting part. Split by where the task statement came from:
+
+| Statement from | Attempts | Resolved |
+|---|---|---|
+| an issue | 24 | 18 (75%) |
+| a pull request | 51 | 1 (2%) |
+| a commit message | 15 | 0 |
+
+It holds inside one repo, so it isn't just "pq-tracker is easy": in pq-tracker, issue tasks went 18 of 21 and pull request tasks 1 of 27. The issue statements were written for nightshift's own agents to act on, so they say what to build. Pull request and commit text says what was done, to someone who already knew why. That's a selection effect in the suite, not a fact about the model.
+
+It also breaks the size curve. The fit says Haiku's 50% horizon is about 7 lines, but success tracks the statement, not the size, so that number means nothing yet. The simulated agent is the control here: its successes don't depend on the statement, and its split by statement source stays between 33% and 54% with overlapping intervals, which is what no effect looks like at this sample size.
+
+What changes because of this:
+
+1. Statements get rewritten by hand to say what to build, from the same diff, before any comparison run. The originals stay in the file so the effect can be measured on its own.
+2. Team runs use all 30 tasks and 3 tries. The power check above says a 10-task subset misses a 2x difference most of the time.
+3. Partial credit is worth a look. A few attempts passed most of the hidden tests but not all (95%, 67%, 50%), which usually means the statement left something out.
+
 ## Spend
 
 Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the Anthropic account, so `run.ts` refuses to start without `--spend-limit`. Each attempt gets its own cap (`--attempt-budget`, passed to Claude Code as `--max-budget-usd`), and the runner stops starting attempts once what it has spent plus the next attempt's cap would pass the limit. The limit holds even if every attempt burns its whole cap. `--dry-run` prints the worst case and starts nothing.
@@ -99,7 +125,7 @@ The limit trusts the cost Claude Code reports for each attempt, which it works o
 
 - **50 more candidates need their repo's npm packages installed** (platform needs `pg`, grounded needs transformers.js and jest, and everything after the move to vitest needs vitest). The suite today is the 30 tasks whose tests need nothing but Node, which is why platform and grounded have none. `--install` turns installs on, cached by lockfile.
 - **No person has read a task yet.**
-- **No real agent has run yet.** The first pass is Claude Haiku 5.5, 30 tasks, 3 tries each, under 5 dollars.
+- **Statements from pull requests and commits are thin.** See the first run below. Rewriting them by hand is the cheapest fix, and the run says it's the one that matters.
 - Platform's tests need Postgres; the harness starts a throwaway one from the local binaries when a task needs it. It's tested by hand, not in CI, since no current task needs it.
 
 ## Running it
