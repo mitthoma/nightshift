@@ -144,6 +144,8 @@ Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the
 
 Real runs happen in GitHub Actions, in [`.github/workflows/bench.yml`](../.github/workflows/bench.yml), started by hand. It uses the same short-lived token trade as the nightly runs, so there is no stored key, and it refuses any limit over `CEILING_USD` in that file (5 dollars today). Graded results land on a `bench-results/...` branch; moving them to main is a pull request like anything else. The workflow also takes `statements` (mined or rewritten) and `concurrency`; above 1 it uses the fleet runner, whose ledger reserves each attempt's cap before it starts.
 
+Each paid attempt's whole transcript (Claude Code's event stream) is kept, gzipped, in a folder beside its results file, `<run>.traces/<task>-s<seed>.jsonl.gz`, and goes to the results branch with them. That's what the trace reader will read. The agent can only read the repo and run its tests, so a transcript holds public code, test output and Claude Code's own start-up details (version, tools, working folder), and no credentials.
+
 The limit trusts the cost Claude Code reports for each attempt, which it works out from list prices. A spend limit on the Anthropic workspace itself is the second fence, and it doesn't trust anything here.
 
 ## What isn't done

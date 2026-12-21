@@ -20,6 +20,7 @@ export interface StepSpec {
   reposDir: string;
   cacheDir: string;
   allowInstall: boolean;
+  traceDir?: string;
 }
 
 if (import.meta.main) {

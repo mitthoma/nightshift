@@ -22,6 +22,7 @@
 // holds even if every attempt spends its whole cap.
 
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import path from 'node:path';
 import { CONTROLS, claude, type Agent } from './agents.ts';
 import { simulated } from './sim.ts';
@@ -82,7 +83,22 @@ export interface RunOptions {
   cacheDir: string;
   allowInstall: boolean;
   out: string;
+  /** Where agents' transcripts are saved, if anywhere. */
+  traceDir?: string;
   log?: (line: string) => void;
+}
+
+/** Writes a transcript, gzipped, as <task>-s<seed>.jsonl.gz under `dir`. Returns the file's name. */
+export function saveTrace(dir: string, taskId: string, seed: number, trace: string): string {
+  fs.mkdirSync(dir, { recursive: true });
+  const name = `${taskId}-s${seed}.jsonl.gz`;
+  fs.writeFileSync(path.join(dir, name), zlib.gzipSync(trace));
+  return name;
+}
+
+/** Where a results file's transcripts go: beside it, in a folder with the same name. */
+export function traceDirFor(out: string): string {
+  return out.replace(/\.jsonl$/, '') + '.traces';
 }
 
 export function repoOf(reposDir: string, task: Task): string {
@@ -98,7 +114,7 @@ export function gradeLine(g: Grade, task: Task, attempt: Attempt): Record<string
  * One attempt, not graded: a snapshot of the base commit, the packages lent, the agent run, the packages
  * taken back and checked, the patch read off. Never throws; an agent's error lands in meta.
  */
-export async function solveOne(agent: Agent, task: Task, seed: number, budgetUsd: number, options: Pick<RunOptions, 'reposDir' | 'cacheDir' | 'allowInstall'>): Promise<Attempt> {
+export async function solveOne(agent: Agent, task: Task, seed: number, budgetUsd: number, options: Pick<RunOptions, 'reposDir' | 'cacheDir' | 'allowInstall' | 'traceDir'>): Promise<Attempt> {
   const repoDir = repoOf(options.reposDir, task);
   const workdir = path.join(tempDir(`bench-attempt-${task.id}-`), 'repo');
   const started = Date.now();
@@ -114,6 +130,7 @@ export async function solveOne(agent: Agent, task: Task, seed: number, budgetUsd
     const result = await agent.solve({ task, workdir, seed, budgetUsd, repoDir });
     costUsd = result.costUsd;
     meta = result.meta;
+    if (result.trace && options.traceDir) meta = { ...meta, trace: saveTrace(options.traceDir, task.id, seed, result.trace) };
     depsChanged = !releaseDeps(workdir);
     patch = diffSinceBase(workdir);
   } catch (error) {
@@ -247,6 +264,7 @@ if (import.meta.main) {
     cacheDir,
     allowInstall: args.includes('--install'),
     out,
+    traceDir: traceDirFor(out),
     log: (line) => console.error(line),
   });
   console.error(`Results in ${out}`);

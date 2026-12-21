@@ -159,6 +159,8 @@ export interface FleetOptions {
   cacheDir: string;
   /** Results, one JSON line per attempt, with the fleet's timings under `fleet`. */
   out: string;
+  /** Where agents' transcripts are saved, if anywhere. */
+  traceDir?: string;
   /** Where each attempt gets its folder. Removed as each attempt finishes. */
   workRoot: string;
   sandbox: Sandbox;
@@ -220,7 +222,7 @@ export async function runFleet(plan: FleetPlan, options: FleetOptions): Promise<
     fs.chmodSync(dir, 0o711);
     fs.chmodSync(tmp, 0o1777);
     const specFile = path.join(dir, 'spec.json');
-    const spec: StepSpec = { agent: plan.agent, task, seed, budgetUsd: plan.attemptBudgetUsd, reposDir: options.reposDir, cacheDir: options.cacheDir, allowInstall: false };
+    const spec: StepSpec = { agent: plan.agent, task, seed, budgetUsd: plan.attemptBudgetUsd, reposDir: options.reposDir, cacheDir: options.cacheDir, allowInstall: false, ...(options.traceDir ? { traceDir: options.traceDir } : {}) };
     fs.writeFileSync(specFile, JSON.stringify(spec));
     const attemptFile = path.join(dir, 'attempt.json');
     const gradeFile = path.join(dir, 'grade.json');
@@ -268,7 +270,7 @@ function flag(args: string[], name: string): string | undefined {
 }
 
 if (import.meta.main) {
-  const { agentByName, loadTasks, refusal } = await import('./run.ts');
+  const { agentByName, loadTasks, refusal, traceDirFor } = await import('./run.ts');
   const args = process.argv.slice(2);
   const name = flag(args, '--agent');
   const agent = name ? agentByName(name) : undefined;
@@ -303,6 +305,7 @@ if (import.meta.main) {
     reposDir: path.resolve(flag(args, '--repos') ?? path.join(HERE, '..', '..')),
     cacheDir: path.join(process.env.HOME ?? '/tmp', '.cache', 'nightshift-bench', 'deps'),
     out,
+    traceDir: traceDirFor(out),
     workRoot: fs.mkdtempSync(path.join(os.tmpdir(), 'bench-fleet-')),
     sandbox,
     log: (line) => console.error(line),

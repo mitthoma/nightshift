@@ -29,6 +29,8 @@ export interface AgentContext {
 export interface AgentResult {
   costUsd: number;
   meta: Record<string, unknown>;
+  /** The attempt's transcript as JSON lines, when the agent has one. Kept beside the results, not in them. */
+  trace?: string;
 }
 
 export interface Agent {
@@ -113,6 +115,30 @@ export interface ClaudeOptions {
   bin?: string;
 }
 
+/**
+ * The run's summary from Claude Code's output: the last `result` event of a stream, or the one object
+ * that `--output-format json` prints. Undefined when neither is there. Pure.
+ */
+export function summaryOf(stdout: string): Record<string, unknown> | undefined {
+  let last: Record<string, unknown> | undefined;
+  for (const line of stdout.split('\n')) {
+    if (!line.trim().startsWith('{')) continue;
+    try {
+      const event = JSON.parse(line) as Record<string, unknown>;
+      if (event.type === 'result') last = event;
+    } catch {
+      // a partial line; skip it
+    }
+  }
+  if (last) return last;
+  try {
+    const whole = JSON.parse(stdout) as unknown;
+    return whole && typeof whole === 'object' && !Array.isArray(whole) ? (whole as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Claude Code, headless, with the flags nightshift's workflow passes. */
 export function claude(options: ClaudeOptions = {}): Agent {
   return {
@@ -122,8 +148,10 @@ export function claude(options: ClaudeOptions = {}): Agent {
       const args = [
         '-p',
         prompt(ctx.task),
+        // Every event, so the attempt's whole transcript can be kept as a trace. The last event is the summary.
         '--output-format',
-        'json',
+        'stream-json',
+        '--verbose',
         '--permission-mode',
         'dontAsk',
         '--allowedTools',
@@ -137,15 +165,11 @@ export function claude(options: ClaudeOptions = {}): Agent {
       const rules = path.join(ctx.workdir, 'AGENTS.md');
       if (fs.existsSync(rules)) args.push('--append-system-prompt-file', rules);
       const result = spawnSync(options.bin ?? 'claude', args, { cwd: ctx.workdir, encoding: 'utf8', timeout: 60 * 60_000, maxBuffer: 64 * 1024 * 1024 });
-      let out: Record<string, unknown> = {};
-      try {
-        out = JSON.parse(result.stdout) as Record<string, unknown>;
-      } catch {
-        out = { raw: (result.stdout || result.stderr || '').slice(0, 2000) };
-      }
+      const out = summaryOf(result.stdout ?? '') ?? { raw: (result.stdout || result.stderr || '').slice(0, 2000) };
       return {
         costUsd: Number(out.total_cost_usd ?? 0),
         meta: { exit: result.status, turns: out.num_turns, subtype: out.subtype, isError: out.is_error, usage: out.usage },
+        ...(result.stdout ? { trace: result.stdout } : {}),
       };
     },
   };
