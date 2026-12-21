@@ -111,9 +111,31 @@ It also breaks the size curve. The fit says Haiku's 50% horizon is about 7 lines
 
 What changes because of this:
 
-1. Statements get rewritten by hand to say what to build, from the same diff, before any comparison run. The originals stay in the file so the effect can be measured on its own.
+1. Statements get rewritten to say what to build, from the same diff, before any comparison run. The originals stay in the file so the effect can be measured on its own. (Done; see the next section.)
 2. Team runs use the whole suite (now 56 tasks) and 3 tries. The power check above says a 10-task subset misses a 2x difference most of the time.
 3. Partial credit is worth a look. A few attempts passed most of the hidden tests but not all (95%, 67%, 50%), which usually means the statement left something out.
+
+## Same agent, rewritten statements
+
+December 21: Claude Haiku 5.5 again, all 56 tasks, 3 tries each, twice. Once with the mined statements, once with `--statements rewritten`. Same model, same caps, same grader, started minutes apart. $2.54 and $2.47.
+
+| Statements | Resolved | Rate, 95% interval over changes | 50% size horizon |
+|---|---|---|---|
+| mined | 56 of 168 | 33% (14% to 50%) | 32 lines |
+| rewritten | 123 of 168 | 73% (60% to 85%) | 261 lines |
+
+Task by task (same task, rewritten minus mined, averaged over tasks):
+
+| Tasks | Count | Difference |
+|---|---|---|
+| with a rewritten statement | 44 | +49 points (+35 to +63) |
+| unchanged, same statement both runs | 12 | +6 points (0 to +14) |
+
+The unchanged row is the control. Those 12 tasks got the identical prompt twice, so their difference is run-to-run noise, and it's small. The 49 points on the other 44 come from the statements.
+
+With the statements fixed, size starts to mean something: S tasks 100%, M 81%, L 39%, XL 40%. On the mined statements the curve was mostly noise, because the statement decided the outcome before size could.
+
+Read it with the caveat from "What isn't done": the rewrites spell out exact messages and formats the tests check, so they're closer to a spec than an issue. The honest version of the finding is that this suite, as mined, measures how much of the request survived in the pull request text, and a fair suite needs statements written for the agent. Whether 73% is the right number depends on how much spec a fair statement gets, and that needs a person to read the 44 rewrites and trim anything that gives away more than an issue would. That's the next free step.
 
 ## The fleet runner
 

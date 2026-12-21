@@ -10,7 +10,7 @@ import { restoredPaths, score } from './grade.ts';
 import { declarationOf, exportsOf, importsOf, interfaceHints, resolve } from './interface.ts';
 import { bucket, fingerprint, packageRoot, servicesFor, shape } from './mine.ts';
 import { classify, isTestConfig, packageJsonTampering, tamperedPaths, testEdits } from './paths.ts';
-import { breakdown, controlCheck, resultsSection, runLabel, suiteSection, summarize } from './report.ts';
+import { breakdown, controlCheck, pairedSection, resultsSection, runLabel, suiteSection, summarize } from './report.ts';
 import { agentByName, applyRewrites, budget, refusal, saveTrace, selectTasks, traceDirFor } from './run.ts';
 import { detectRunner, invocation, nodeFlags, parseJestLike, parseNodeTest, testEnv, testId, vitestProject } from './runners.ts';
 import { beforeAfter, clean, compose, linkedIssue, parseMergeSubject } from './statement.ts';
@@ -549,5 +549,22 @@ describe('traces', () => {
     const name = saveTrace(traces, 'pq-tracker-pr8', 2, '{"a":1}\n');
     expect(name).toBe('pq-tracker-pr8-s2.jsonl.gz');
     expect(zlib.gunzipSync(fs.readFileSync(path.join(traces, name))).toString()).toBe('{"a":1}\n');
+  });
+});
+
+describe('paired runs', () => {
+  const g = (taskId: string, verdict: string, rewritten = false) => ({ taskId, agent: 'claude:x', verdict, ...(rewritten ? { rewritten: true } : {}) }) as unknown as Grade;
+  it('compares rewritten against mined, with the unchanged tasks as the noise floor', () => {
+    const mined = [g('a', 'unresolved'), g('a', 'unresolved'), g('b', 'resolved'), g('b', 'resolved')];
+    const rewritten = [g('a', 'resolved', true), g('a', 'resolved', true), g('b', 'resolved'), g('b', 'resolved')];
+    const out = pairedSection([mined, rewritten]).join('\n');
+    expect(out).toContain('claude:x: rewritten statements against mined, 2 tasks in common');
+    expect(out).toContain('| Rewritten | 1 | +100 points');
+    expect(out).toContain('| Unchanged (same statement both times) | 1 | +0 points');
+    expect(out).toContain('| All | 2 | +50 points');
+  });
+  it('says nothing without a rewritten run of the same agent', () => {
+    expect(pairedSection([[g('a', 'resolved')], [g('a', 'resolved')]])).toEqual([]);
+    expect(pairedSection([[g('a', 'resolved', true)], [{ ...g('a', 'resolved'), agent: 'other' }]])).toEqual([]);
   });
 });
