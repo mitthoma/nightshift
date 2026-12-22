@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CONTROLS } from './agents.ts';
 import { grade } from './grade.ts';
@@ -175,6 +176,11 @@ describe('keeping transcripts', () => {
     expect(fs.existsSync(path.join(traceDir, `${task.id}-s1.jsonl.gz`))).toBe(true);
     const quiet = await solveOne(talker, task, 2, 1, { reposDir: fx.root, cacheDir, allowInstall: false });
     expect(quiet.meta).not.toHaveProperty('trace');
+    // A paid agent's patch is kept too.
+    const paidOracle = { ...CONTROLS.oracle, name: 'paid-oracle', paid: true };
+    const kept = await solveOne(paidOracle, task, 3, 1, { reposDir: fx.root, cacheDir, allowInstall: false, traceDir });
+    expect(kept.meta).toMatchObject({ patch: `${task.id}-s3.patch.gz` });
+    expect(zlib.gunzipSync(fs.readFileSync(path.join(traceDir, `${task.id}-s3.patch.gz`))).toString()).toBe(kept.patch);
     fs.rmSync(traceDir, { recursive: true, force: true });
   });
 });

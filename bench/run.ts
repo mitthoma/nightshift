@@ -96,6 +96,14 @@ export function saveTrace(dir: string, taskId: string, seed: number, trace: stri
   return name;
 }
 
+/** Writes a patch, gzipped, as <task>-s<seed>.patch.gz under `dir`. Returns the file's name. */
+export function savePatch(dir: string, taskId: string, seed: number, patch: string): string {
+  fs.mkdirSync(dir, { recursive: true });
+  const name = `${taskId}-s${seed}.patch.gz`;
+  fs.writeFileSync(path.join(dir, name), zlib.gzipSync(patch));
+  return name;
+}
+
 /** Where a results file's transcripts go: beside it, in a folder with the same name. */
 export function traceDirFor(out: string): string {
   return out.replace(/\.jsonl$/, '') + '.traces';
@@ -133,6 +141,8 @@ export async function solveOne(agent: Agent, task: Task, seed: number, budgetUsd
     if (result.trace && options.traceDir) meta = { ...meta, trace: saveTrace(options.traceDir, task.id, seed, result.trace) };
     depsChanged = !releaseDeps(workdir);
     patch = diffSinceBase(workdir);
+    // The patch too, so later analyses (best of k, say) can reuse a paid try instead of paying again.
+    if (agent.paid && options.traceDir && patch) meta = { ...meta, patch: savePatch(options.traceDir, task.id, seed, patch) };
   } catch (error) {
     meta = { error: String((error as Error).message ?? error).slice(0, 500) };
     if (!releaseDeps(workdir)) depsChanged = true;
