@@ -9,7 +9,7 @@
 // `claude` runs Claude Code headless with the same flags nightshift's workflow uses. It costs money and
 // refuses to start without a spend limit (see run.ts).
 
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Task } from './types.ts';
@@ -139,6 +139,28 @@ export function summaryOf(stdout: string): Record<string, unknown> | undefined {
   }
 }
 
+/** A child process's exit status and output, without blocking the event loop. Killed at `timeoutMs`. */
+export function runAsync(command: string, args: string[], cwd: string, timeoutMs: number): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (c: Buffer) => (stdout += c.toString()));
+    child.stderr.on('data', (c: Buffer) => {
+      if (stderr.length < 64_000) stderr += c.toString();
+    });
+    const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
+    child.on('error', (error) => {
+      clearTimeout(timer);
+      resolve({ status: null, stdout, stderr: String(error) });
+    });
+    child.on('close', (status) => {
+      clearTimeout(timer);
+      resolve({ status, stdout, stderr });
+    });
+  });
+}
+
 /** Claude Code, headless, with the flags nightshift's workflow passes. */
 export function claude(options: ClaudeOptions = {}): Agent {
   return {
@@ -164,7 +186,8 @@ export function claude(options: ClaudeOptions = {}): Agent {
       ];
       const rules = path.join(ctx.workdir, 'AGENTS.md');
       if (fs.existsSync(rules)) args.push('--append-system-prompt-file', rules);
-      const result = spawnSync(options.bin ?? 'claude', args, { cwd: ctx.workdir, encoding: 'utf8', timeout: 60 * 60_000, maxBuffer: 64 * 1024 * 1024 });
+      // Not spawnSync: a team runs several of these at once.
+      const result = await runAsync(options.bin ?? 'claude', args, ctx.workdir, 60 * 60_000);
       const out = summaryOf(result.stdout ?? '') ?? { raw: (result.stdout || result.stderr || '').slice(0, 2000) };
       return {
         costUsd: Number(out.total_cost_usd ?? 0),

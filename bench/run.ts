@@ -26,6 +26,7 @@ import zlib from 'node:zlib';
 import path from 'node:path';
 import { CONTROLS, claude, type Agent } from './agents.ts';
 import { simulated } from './sim.ts';
+import { byFixFiles, claudePlanner, plantedWorker, team } from './team.ts';
 import { grade } from './grade.ts';
 import { compose } from './statement.ts';
 import type { Attempt, Grade, Rewrite, Task } from './types.ts';
@@ -69,6 +70,20 @@ export function refusal(plan: Pick<RunPlan, 'agent' | 'spendLimitUsd' | 'attempt
 export function agentByName(name: string): Agent | undefined {
   if (CONTROLS[name]) return CONTROLS[name];
   if (name === 'claude' || name.startsWith('claude:')) return claude({ model: name.split(':')[1] });
+  // team:<workers>:claude[:model] is a Claude planner and Claude workers. team:<workers>:planted:<chance>
+  // is a control: a planner that reads the real fix's files and workers that do their part with that chance.
+  const t = /^team:(\d+):(.+)$/.exec(name);
+  if (t) {
+    const workers = Number(t[1]);
+    if (!(workers >= 1 && workers <= 16)) return undefined;
+    if (t[2] === 'claude' || t[2].startsWith('claude:')) {
+      const model = t[2].split(':')[1];
+      return team(`${workers}:${t[2]}`, { planner: claudePlanner({ model }), worker: claude({ model }), workers });
+    }
+    const planted = /^planted:(0|1|0?\.\d+)$/.exec(t[2]);
+    if (planted) return team(`${workers}:${t[2]}`, { planner: byFixFiles, worker: plantedWorker(Number(planted[1])), workers });
+    return undefined;
+  }
   // sim:<lines>[:<steepness>[:<seconds>]] plants a 50% horizon of <lines> non-test lines, and optionally a
   // median time per attempt for load tests. Free.
   const sim = /^sim:(\d+(?:\.\d+)?)(?::(\d+(?:\.\d+)?))?(?::(\d+(?:\.\d+)?))?$/.exec(name);

@@ -235,7 +235,8 @@ node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md
 | `fleet.ts` | many attempts at once: two pools, sandboxed child processes, one budget |
 | `attempt.ts` | one step of one attempt, run by the fleet as its own process |
 | `load.ts` | the fleet at several concurrency levels; `LOAD.md` |
-| `TEAMS.md` | the plan for the teamwork eval and scaling curve, written before it's built |
+| `TEAMS.md` | the plan for the teamwork eval and scaling curve, written before the paid runs |
+| `team.ts` | a team as one agent: planner, workers in their own copies, a three-way merge, a timeline |
 | `sandbox/lo-up.py` | turns loopback on inside an empty network namespace, where there's no `ip` |
 
 Like the runner, nothing here has a runtime dependency: it all runs with plain `node`.
