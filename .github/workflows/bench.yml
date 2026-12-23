@@ -83,7 +83,7 @@ jobs:
             [ "$repo" = nightshift ] && continue
             git clone --quiet "https://github.com/mitthoma/$repo" "$repo"
           done
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: nightshift/.nvmrc
       - name: Install Claude Code
