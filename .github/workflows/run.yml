@@ -149,7 +149,7 @@ jobs:
       base: ${{ steps.base.outputs.sha }}
       started: ${{ steps.base.outputs.started }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Note where we started
@@ -315,7 +315,7 @@ jobs:
       issues: write
       actions: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.agent.outputs.base || github.sha }}
       - uses: actions/setup-node@v4
