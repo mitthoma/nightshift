@@ -143,13 +143,15 @@ They were written from each task's diff and its hidden tests, so the obvious wor
 
 The 20 rewrites that needed no trimming are the clean test of the claim:
 
-| Tasks | Mined | Rewritten (Dec 21) |
-|---|---|---|
-| 20 with a rewrite that had no leak | 16 of 60 | 52 of 60 |
-| 24 with a rewrite that was trimmed after | 24 of 72 | 53 of 72 |
-| 12 with no rewrite | 16 of 36 | 18 of 36 |
+| Tasks | Mined | Rewritten (Dec 21) | Trimmed (Dec 23) |
+|---|---|---|---|
+| 20 with a rewrite that had no leak | 16 of 60 | 52 of 60 | |
+| 24 with a rewrite that was trimmed after | 24 of 72 | 53 of 72 | 52 of 72 |
+| 12 with no rewrite | 16 of 36 | 18 of 36 | |
 
-So the jump holds where nothing leaked: 27% to 87% on those 20. The 24 trimmed ones need a rerun with the trimmed statements before their number means anything; that's about 72 tries, around $1.10 at December 21 prices.
+So the jump holds where nothing leaked: 27% to 87% on those 20. On the 24 that were trimmed, taking the copied test values out cost one try in 72 (53 to 52), for about $1.15. Whatever the leaks were worth, it wasn't much: Haiku solved those tasks from the description of the behavior, not from the sample values.
+
+The suite's baseline with every statement in its current form is 122 of 168 tries (73%). 18 tasks fail at least once and 13 fail all three tries; those 18 are where the team runs look. The Dec 23 rerun's results were read back from its job log after its results branch failed to push, so they're in `results/recovered/`, without patches or transcripts (its README says why).
 
 The finding, put plainly: this suite, as mined, mostly measured how much of the original request survived into the pull request or commit text. A fair version needs statements written for the agent, and checked against the tests for leaks like this.
 

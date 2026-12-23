@@ -171,6 +171,19 @@ jobs:
           node bench/report.ts bench/results/controls/*.jsonl "bench/results/runs/$NAME.jsonl" > bench/RESULTS.md
           cat bench/RESULTS.md >> "$GITHUB_STEP_SUMMARY"
 
+      # Kept with the run as well, so a failed push never loses what was paid for.
+      - name: Keep the results with the run
+        if: always() && env.NAME != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NAME }}
+          path: |
+            nightshift/bench/results/runs/${{ env.NAME }}.jsonl
+            nightshift/bench/results/runs/${{ env.NAME }}.traces
+            nightshift/bench/RESULTS.md
+          if-no-files-found: ignore
+          retention-days: 90
+
       # The results go to a branch of their own; a person moves them to main with a pull request.
       - name: Push the results branch
         if: always() && env.NAME != ''
@@ -181,7 +194,16 @@ jobs:
           [ -s "bench/results/runs/$NAME.jsonl" ] || exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "bench-results/$NAME"
+          # Start the branch from main as it is now, not as it was when the run began. If a workflow file
+          # changed on main during the run, a branch from the old main would carry the old file, and GitHub
+          # refuses that from this token. The results are new files, so they move across untouched.
+          keep="$RUNNER_TEMP/keep"
+          mkdir -p "$keep"
+          cp -r bench/results/runs bench/RESULTS.md "$keep/"
+          git fetch --quiet origin main
+          git checkout --quiet --force -B "bench-results/$NAME" FETCH_HEAD
+          cp -r "$keep/runs" bench/results/
+          cp "$keep/RESULTS.md" bench/RESULTS.md
           git add bench/results/runs bench/RESULTS.md
           git commit -q -m "Benchmark results: $NAME"
           git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "bench-results/$NAME"
