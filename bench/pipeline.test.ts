@@ -4,11 +4,12 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CONTROLS } from './agents.ts';
 import { grade } from './grade.ts';
 import { isRejection, mineRepo } from './mine.ts';
-import { agentByName, execute, prepareDeps } from './run.ts';
+import { agentByName, execute, prepareDeps, solveOne } from './run.ts';
 import { buildFixture, META, type Fixture } from './test/fixture.ts';
 import type { Candidate, Task } from './types.ts';
 import { validate } from './validate.ts';
@@ -163,5 +164,23 @@ describe('preparing dependencies', () => {
     const failed = prepareDeps([task], path.dirname(fx.dir), cacheDir, (l) => lines.push(l));
     expect(failed).toEqual([]);
     expect(lines).toEqual([`${task.id}: ready`]);
+  });
+});
+
+describe('keeping transcripts', () => {
+  it('saves an agent\'s trace and names it in the attempt', async () => {
+    const traceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-traces-'));
+    const talker = { name: 'talker', paid: false, solve: async () => ({ costUsd: 0, meta: { turns: 1 }, trace: '{"type":"result"}\n' }) };
+    const attempt = await solveOne(talker, task, 1, 1, { reposDir: fx.root, cacheDir, allowInstall: false, traceDir });
+    expect(attempt.meta).toMatchObject({ turns: 1, trace: `${task.id}-s1.jsonl.gz` });
+    expect(fs.existsSync(path.join(traceDir, `${task.id}-s1.jsonl.gz`))).toBe(true);
+    const quiet = await solveOne(talker, task, 2, 1, { reposDir: fx.root, cacheDir, allowInstall: false });
+    expect(quiet.meta).not.toHaveProperty('trace');
+    // A paid agent's patch is kept too.
+    const paidOracle = { ...CONTROLS.oracle, name: 'paid-oracle', paid: true };
+    const kept = await solveOne(paidOracle, task, 3, 1, { reposDir: fx.root, cacheDir, allowInstall: false, traceDir });
+    expect(kept.meta).toMatchObject({ patch: `${task.id}-s3.patch.gz` });
+    expect(zlib.gunzipSync(fs.readFileSync(path.join(traceDir, `${task.id}-s3.patch.gz`))).toString()).toBe(kept.patch);
+    fs.rmSync(traceDir, { recursive: true, force: true });
   });
 });

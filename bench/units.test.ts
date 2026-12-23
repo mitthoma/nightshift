@@ -3,14 +3,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { allowedTools, claude, prompt } from './agents.ts';
+import { allowedTools, claude, prompt, summaryOf } from './agents.ts';
 import { restoredPaths, score } from './grade.ts';
 import { declarationOf, exportsOf, importsOf, interfaceHints, resolve } from './interface.ts';
 import { bucket, fingerprint, packageRoot, servicesFor, shape } from './mine.ts';
 import { classify, isTestConfig, packageJsonTampering, tamperedPaths, testEdits } from './paths.ts';
-import { breakdown, controlCheck, resultsSection, runLabel, suiteSection, summarize } from './report.ts';
-import { agentByName, applyRewrites, budget, refusal, selectTasks } from './run.ts';
+import { breakdown, controlCheck, pairedSection, resultsSection, runLabel, suiteSection, summarize } from './report.ts';
+import { agentByName, applyRewrites, budget, refusal, saveTrace, selectTasks, traceDirFor } from './run.ts';
 import { detectRunner, invocation, nodeFlags, parseJestLike, parseNodeTest, testEnv, testId, vitestProject } from './runners.ts';
 import { beforeAfter, clean, compose, linkedIssue, parseMergeSubject } from './statement.ts';
 import { clusterBootstrap, horizon50, logistic, mean, pairedDifference, passAtK, quantile, rng, wilson } from './stats.ts';
@@ -413,6 +414,16 @@ describe('the claude adapter', () => {
     expect(args[args.indexOf('--model') + 1]).toBe('m');
     expect(args).toContain('--append-system-prompt-file');
   });
+  it('keeps the whole stream as a trace and reads the summary from its last result event', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-claude-'));
+    const bin = path.join(dir, 'stream.mjs');
+    const events = [{ type: 'system', subtype: 'init' }, { type: 'assistant', message: { content: [] } }, { type: 'result', total_cost_usd: 0.03, num_turns: 2, subtype: 'success' }];
+    fs.writeFileSync(bin, `#!/usr/bin/env node\n${events.map((e) => `console.log(${JSON.stringify(JSON.stringify(e))});`).join('\n')}\n`, { mode: 0o755 });
+    const result = await claude({ bin }).solve({ task: task(), workdir: dir, seed: 0, budgetUsd: 1, repoDir: dir });
+    expect(result.costUsd).toBe(0.03);
+    expect(result.meta).toMatchObject({ turns: 2 });
+    expect(result.trace?.trim().split('\n')).toHaveLength(3);
+  });
   it('keeps what it can when the output is not JSON', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-claude-'));
     const bin = path.join(dir, 'broken.mjs');
@@ -518,5 +529,42 @@ describe('the environment tests run in', () => {
 
   it('adds what a service needs, last', () => {
     expect(testEnv({ PATH: '/bin' }, { DATABASE_URL: 'postgres://x', CI: 'true' })).toMatchObject({ DATABASE_URL: 'postgres://x', CI: 'true' });
+  });
+});
+
+describe('traces', () => {
+  it('finds the summary in a stream, in a single object, or nowhere', () => {
+    expect(summaryOf('{"type":"system"}\n{"type":"result","num_turns":3}\n')).toMatchObject({ num_turns: 3 });
+    expect(summaryOf('{"type":"result","num_turns":1}\n{"type":"result","num_turns":4}')).toMatchObject({ num_turns: 4 });
+    expect(summaryOf('{"total_cost_usd":0.1}')).toMatchObject({ total_cost_usd: 0.1 });
+    expect(summaryOf('{"type":"result",')).toBeUndefined();
+    expect(summaryOf('[1,2]')).toBeUndefined();
+    expect(summaryOf('')).toBeUndefined();
+  });
+
+  it('saves a transcript gzipped next to its results file', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-trace-'));
+    const traces = traceDirFor(path.join(dir, 'run.jsonl'));
+    expect(traces).toBe(path.join(dir, 'run.traces'));
+    const name = saveTrace(traces, 'pq-tracker-pr8', 2, '{"a":1}\n');
+    expect(name).toBe('pq-tracker-pr8-s2.jsonl.gz');
+    expect(zlib.gunzipSync(fs.readFileSync(path.join(traces, name))).toString()).toBe('{"a":1}\n');
+  });
+});
+
+describe('paired runs', () => {
+  const g = (taskId: string, verdict: string, rewritten = false) => ({ taskId, agent: 'claude:x', verdict, ...(rewritten ? { rewritten: true } : {}) }) as unknown as Grade;
+  it('compares rewritten against mined, with the unchanged tasks as the noise floor', () => {
+    const mined = [g('a', 'unresolved'), g('a', 'unresolved'), g('b', 'resolved'), g('b', 'resolved')];
+    const rewritten = [g('a', 'resolved', true), g('a', 'resolved', true), g('b', 'resolved'), g('b', 'resolved')];
+    const out = pairedSection([mined, rewritten]).join('\n');
+    expect(out).toContain('claude:x: rewritten statements against mined, 2 tasks in common');
+    expect(out).toContain('| Rewritten | 1 | +100 points');
+    expect(out).toContain('| Unchanged (same statement both times) | 1 | +0 points');
+    expect(out).toContain('| All | 2 | +50 points');
+  });
+  it('says nothing without a rewritten run of the same agent', () => {
+    expect(pairedSection([[g('a', 'resolved')], [g('a', 'resolved')]])).toEqual([]);
+    expect(pairedSection([[g('a', 'resolved', true)], [{ ...g('a', 'resolved'), agent: 'other' }]])).toEqual([]);
   });
 });

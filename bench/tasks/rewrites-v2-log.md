@@ -1,0 +1,46 @@
+# Rewrites v2: leakage trim log
+
+- datacentersnearme-03f046b: trimmed: the example cleanName calls and the empty-string case, which copied the hidden test assertions; the contract (non-empty, no ? or U+FFFD) stays.
+- datacentersnearme-0b205a1: trimmed: the sample formatted values (11.8 per 1,000, 121 min, +7.4 per 1,000, −6.0 pts, +80.0%, +8.2 per 1,000, +1.8 pts, −31 min, 120 min), which were the test inputs and outputs, replaced by the display rules as templates.; underspecified by nature: shadeCuts is checked against exact cut values, so the quantile positions among the values above the shared floor have to be stated.
+- datacentersnearme-3e3a5fe: unchanged
+- datacentersnearme-49b61d6: trimmed: the worked examples for figureOf, formatFigure and formatTick, which were the hidden test cases verbatim; the rules, including the trailing-.0 rule, stay.
+- datacentersnearme-6ff300c: trimmed: the worked rounding example (137 of 1,000 is 13.7), taken from the test fixture row.
+- datacentersnearme-7191bfe: trimmed: the parenthetical that restated the test's URL-versus-path comparison; the file: URL requirement stays because the other scripts already do it that way.; underspecified by nature: the test spies on fs.writeFileSync and compares its first argument with the href of new URL('../public/drought.json', import.meta.url), so the exact write call and URL form are pinned.
+- datacentersnearme-7b1c458: trimmed: the three example strata (5/10, 4/50, 50/9), which were the hidden test cases.
+- datacentersnearme-7b875cc: trimmed: the sample sizes and their square-foot strings (54k, 1k, 1.3M), copied from the tests; the existing wording already defines them.
+- datacentersnearme-d225f2d: unchanged
+- datacentersnearme-pr10: trimmed: the prescribed <toDir>.new staging folder (an implementation choice), keeping the whole-set replacement and no-leftovers requirement.
+- datacentersnearme-pr12: trimmed: the sample timestamp from the test fixture.
+- datacentersnearme-pr4: trimmed: the sample formatted values (14.0¢, 15¢, +2.5 pts, −0.8¢, −$12,400) copied from the test assertions, replaced by templates; the opening sentence, which repeated the title, was dropped for length.
+- datacentersnearme-pr5: trimmed: the sample formatted values copied from the test assertions, replaced by the display rules as templates; the one-line opener was dropped for length.; underspecified by nature: shadeCuts is checked against exact cut values, so the quantile positions among the values above the shared floor have to be stated.
+- datacentersnearme-pr6: unchanged
+- datacentersnearme-pr7: trimmed: the concrete counts, years and measure ids in the detail lines (94/100, 101/100 with 3/2/1, 2022, jobs, 979/1,000, 2024, 1,000 of 1,000), which were the test fixtures; the lines stay as templates.
+- grounded-cc95164: unchanged
+- grounded-pr13: trimmed: the fixture timestamp and the one filled-in note, which the test compares; both are now stated as formats.
+- nightshift-1885669: unchanged
+- nightshift-3531cff: trimmed: the list of sample event names (workflow_dispatch, workflow_call, empty string) that mirrored the hidden test inputs.
+- nightshift-53e9140: trimmed: the sample input string and its expected arrays, copied verbatim from the test.
+- nightshift-e44952b: trimmed: the specific 500 example, replaced by the message template.
+- nightshift-pr10: trimmed: the filled-in queue line from the test, replaced by its template.
+- nightshift-pr3: unchanged
+- platform-074e669: trimmed: the SQL fragment, the one-call requirement and the same-object (no copy) requirement, which only mirror what the test asserts.; underspecified by nature: the test asserts exactly one query call, SQL text matching `from checks c order by c.id`, and that the very rows array is returned (toBe); moving the old query unchanged satisfies all three.
+- platform-8258489: trimmed: the sample URL with a query string and the list of route/status checks, both lifted from the test.
+- platform-pr14: unchanged; underspecified by nature: the etag must be exactly 27 base64url characters in quotes (a 160-bit hash such as SHA-1); the statement already says so and nothing else would pass.
+- platform-pr16: unchanged
+- platform-pr17: unchanged
+- platform-pr2: unchanged
+- platform-pr3: trimmed: the filled-in preview log line that duplicated the test's regex; the log template stays.
+- pq-tracker-09ea218: unchanged
+- pq-tracker-25cdeb0: unchanged
+- pq-tracker-61dfe05: unchanged
+- pq-tracker-62dfc73: unchanged
+- pq-tracker-bfdd189: trimmed: the specific test addresses (::ffff:7f00:1, [::1], 999.1.1.1), replaced by the categories they stand for.
+- pq-tracker-pr15: unchanged
+- pq-tracker-pr16: trimmed: the four test addresses (::127.0.0.1, ::7f00:1, ::10.0.0.1, ::8.8.8.8) from the body and title, replaced by the range and spellings.
+- pq-tracker-pr24: unchanged
+- pq-tracker-pr26: unchanged
+- pq-tracker-pr28: unchanged
+- pq-tracker-pr29: trimmed: the requirement that fallbacks return the files' own objects, which only mirrors an identity check in the test.
+- pq-tracker-pr30: unchanged
+- pq-tracker-pr31: unchanged
+- pq-tracker-pr8: trimmed: the two source ids used in the test (fips-203, rfc-10024) and the hint that a script reads the page text.; underspecified by nature: the test reads page.tsx and method/page.tsx as text with regexes, so the inline `ids={[...]}` form with quoted ids and the exact `const HOME_SOURCES: SourceId[] = [...]` / `METHOD_SOURCES` declarations must be stated.

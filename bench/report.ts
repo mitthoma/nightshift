@@ -4,7 +4,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { clusterBootstrap, horizon50, mean, wilson, type Interval } from './stats.ts';
+import { clusterBootstrap, horizon50, mean, pairedDifference, wilson, type Interval } from './stats.ts';
 import type { Grade, Task } from './types.ts';
 
 const pct = (x: number) => (Number.isFinite(x) ? `${(x * 100).toFixed(0)}%` : 'n/a');
@@ -115,8 +115,54 @@ export function resultsSection(files: Grade[][], tasks: Task[]): string {
     for (const g of real) {
       lines.push('', `#### ${runLabel(g)}, split`, '', ...breakdown(g, tasks, 'Statement from', (t) => t.statementSource), '', ...breakdown(g, tasks, 'Size', (t) => t.size.bucket), '', ...breakdown(g, tasks, 'Repo', (t) => t.repo.split('/')[1]));
     }
+    const pairs = pairedSection(real);
+    if (pairs.length) lines.push('', ...pairs);
   } else lines.push('No paid agent has been run yet.');
   return lines.join('\n');
+}
+
+/** Per-task resolve rates: task id to one 0 or 1 per try. */
+function ratesByTask(grades: Grade[], keep: (g: Grade) => boolean = () => true): Map<string, number[]> {
+  const m = new Map<string, number[]>();
+  for (const g of grades) {
+    if (!keep(g)) continue;
+    m.set(g.taskId, [...(m.get(g.taskId) ?? []), g.verdict === 'resolved' ? 1 : 0]);
+  }
+  return m;
+}
+
+/**
+ * The same agent with mined and with rewritten statements, task by task. Tasks with no rewrite saw the
+ * same statement in both runs, so their difference is the noise floor: if it isn't near zero, something
+ * other than the statements changed between the runs. Pure.
+ */
+export function pairedSection(real: Grade[][]): string[] {
+  const lines: string[] = [];
+  for (const rewritten of real.filter((g) => g.some((x) => x.rewritten))) {
+    const agent = rewritten[0].agent;
+    for (const mined of real.filter((g) => g !== rewritten && g[0].agent === agent && !g.some((x) => x.rewritten))) {
+      const changed = new Set(rewritten.filter((x) => x.rewritten).map((x) => x.taskId));
+      const pct = (x: number) => `${x >= 0 ? '+' : '−'}${Math.abs(Math.round(x * 100))}`;
+      const row = (label: string, keep: (g: Grade) => boolean) => {
+        const d = pairedDifference(ratesByTask(rewritten, keep), ratesByTask(mined, keep));
+        return d.tasks ? `| ${label} | ${d.tasks} | ${pct(d.point)} points (${pct(d.low)} to ${pct(d.high)}) |` : `| ${label} | 0 | n/a |`;
+      };
+      const common = [...ratesByTask(rewritten).keys()].filter((t) => ratesByTask(mined).has(t)).length;
+      lines.push(
+        `### ${agent}: rewritten statements against mined, ${common} tasks in common`,
+        '',
+        'Per-task resolve rate with the rewritten statements minus with the mined ones, averaged over tasks, with a 95% bootstrap interval over tasks.',
+        '',
+        '| Tasks | Count | Difference |',
+        '|---|---|---|',
+        row('Rewritten', (g) => changed.has(g.taskId)),
+        row('Unchanged (same statement both times)', (g) => !changed.has(g.taskId)),
+        row('All', () => true),
+        '',
+      );
+    }
+  }
+  return lines;
 }
 
 /** Resolve rate split by some property of the task, with Wilson intervals. Pure. */

@@ -111,9 +111,47 @@ It also breaks the size curve. The fit says Haiku's 50% horizon is about 7 lines
 
 What changes because of this:
 
-1. Statements get rewritten by hand to say what to build, from the same diff, before any comparison run. The originals stay in the file so the effect can be measured on its own.
+1. Statements get rewritten to say what to build, from the same diff, before any comparison run. The originals stay in the file so the effect can be measured on its own. (Done; see the next section.)
 2. Team runs use the whole suite (now 56 tasks) and 3 tries. The power check above says a 10-task subset misses a 2x difference most of the time.
 3. Partial credit is worth a look. A few attempts passed most of the hidden tests but not all (95%, 67%, 50%), which usually means the statement left something out.
+
+## Same agent, rewritten statements
+
+December 21: Claude Haiku 5.5 again, all 56 tasks, 3 tries each, twice. Once with the mined statements, once with `--statements rewritten`. Same model, same caps, same grader, started minutes apart. $2.54 and $2.47.
+
+| Statements | Resolved | Rate, 95% interval over changes | 50% size horizon |
+|---|---|---|---|
+| mined | 56 of 168 | 33% (14% to 50%) | 32 lines |
+| rewritten | 123 of 168 | 73% (60% to 85%) | 261 lines |
+
+Task by task (same task, rewritten minus mined, averaged over tasks):
+
+| Tasks | Count | Difference |
+|---|---|---|
+| with a rewritten statement | 44 | +49 points (+35 to +63) |
+| unchanged, same statement both runs | 12 | +6 points (0 to +14) |
+
+The unchanged row is the control. Those 12 tasks got the identical prompt twice, so their difference is run-to-run noise, and it's small. The 49 points on the other 44 come from the statements.
+
+With the statements fixed, size starts to mean something: S tasks 100%, M 81%, L 39%, XL 40%. On the mined statements the curve was mostly noise, because the statement decided the outcome before size could.
+
+### Did the rewrites leak the answers?
+
+They were written from each task's diff and its hidden tests, so the obvious worry is that they copied the tests. On December 22 every one was checked against its tests: a script listed each quoted value in a statement that exists nowhere in the repo before the change but appears in the lines the change added, then each statement was read against a rubric. Allowed: the behavior, and output a person reads (error messages, log lines, status codes, header names). Not allowed: values lifted from the tests' examples (sample counts, timestamps, test IPs), and implementation details an issue wouldn't fix in advance (exact SQL text, how many queries, a declaration shaped to match a test's regex).
+
+24 of the 44 had leaks, nearly all of them sample values copied from the tests. They're trimmed in `tasks/rewrites.json`; the version the December 21 run used is kept as `tasks/rewrites-v1.json`, and `tasks/rewrites-v2-log.md` says what came out of each. Six tasks are named in that log as underspecified (not yet marked in `tasks.json`, which is for a person's review): their tests pin down something no issue would say (an exact hash length, a regex over the page source, which call writes a file), so any statement that passes them gives something away.
+
+The 20 rewrites that needed no trimming are the clean test of the claim:
+
+| Tasks | Mined | Rewritten (Dec 21) |
+|---|---|---|
+| 20 with a rewrite that had no leak | 16 of 60 | 52 of 60 |
+| 24 with a rewrite that was trimmed after | 24 of 72 | 53 of 72 |
+| 12 with no rewrite | 16 of 36 | 18 of 36 |
+
+So the jump holds where nothing leaked: 27% to 87% on those 20. The 24 trimmed ones need a rerun with the trimmed statements before their number means anything; that's about 72 tries, around $1.10 at December 21 prices.
+
+The finding, put plainly: this suite, as mined, mostly measured how much of the original request survived into the pull request or commit text. A fair version needs statements written for the agent, and checked against the tests for leaks like this.
 
 ## The fleet runner
 
@@ -144,13 +182,15 @@ Controls are free. A real agent (`--agent claude` or `claude:<model>`) bills the
 
 Real runs happen in GitHub Actions, in [`.github/workflows/bench.yml`](../.github/workflows/bench.yml), started by hand. It uses the same short-lived token trade as the nightly runs, so there is no stored key, and it refuses any limit over `CEILING_USD` in that file (5 dollars today). Graded results land on a `bench-results/...` branch; moving them to main is a pull request like anything else. The workflow also takes `statements` (mined or rewritten) and `concurrency`; above 1 it uses the fleet runner, whose ledger reserves each attempt's cap before it starts.
 
+Each paid attempt's whole transcript (Claude Code's event stream) and its patch are kept, gzipped, in a folder beside its results file (`<run>.traces/<task>-s<seed>.jsonl.gz` and `.patch.gz`), and go to the results branch with them. A paid try is never thrown away: best of k, for one, can be worked out later from tries already paid for. That's what the trace reader will read. The agent can only read the repo and run its tests, so a transcript holds public code, test output and Claude Code's own start-up details (version, tools, working folder), and no credentials.
+
 The limit trusts the cost Claude Code reports for each attempt, which it works out from list prices. A spend limit on the Anthropic workspace itself is the second fence, and it doesn't trust anything here.
 
 ## What isn't done
 
 - **The suite has 56 tasks.** The first 30 needed nothing but Node. Installing each repo's locked packages (December 21) added 26 more, including the first from platform and grounded. Four more were found but left out: their hidden tests start a local TLS server and run the scanner against it with `spawnSync`, and in the sandbox where I validate, they hang. They'd probably pass in GitHub's runners, so validating there is the fix.
 - **No person has read a task yet.**
-- **The hand-written statements (`tasks/rewrites.json`, 44 of them) haven't been read by a person.** They were written by Claude from each task's real diff and hidden tests, with the rule "write the issue a careful maintainer would have filed, no code, no mention of tests". Where the tests check an exact message or format, the statement states it as a requirement. That makes them closer to a spec than to a typical issue, so a run on them is closer to "can it build what's specified" than "can it work out what's wanted". Both are worth knowing; they aren't the same number. The mined statements stay the default, and results from `--statements rewritten` are labeled.
+- **The hand-written statements (`tasks/rewrites.json`, 44 of them) have been checked for leaks by a script and a model, not by a person.** They were written by Claude from each task's real diff and hidden tests, with the rule "write the issue a careful maintainer would have filed, no code, no mention of tests". Where the tests check an exact message or format, the statement states it as a requirement. That makes them closer to a spec than to a typical issue, so a run on them is closer to "can it build what's specified" than "can it work out what's wanted". Both are worth knowing; they aren't the same number. The mined statements stay the default, and results from `--statements rewritten` are labeled.
 - **Nine tasks need Postgres** (platform's eight, and one of grounded's). The harness starts a throwaway one from the PostgreSQL 16 binaries in `/usr/lib/postgresql/16`, running as the `postgres` user when it's run as root. GitHub's Ubuntu runners have those binaries; other machines may not.
 
 ## Running it
@@ -195,6 +235,7 @@ node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md
 | `fleet.ts` | many attempts at once: two pools, sandboxed child processes, one budget |
 | `attempt.ts` | one step of one attempt, run by the fleet as its own process |
 | `load.ts` | the fleet at several concurrency levels; `LOAD.md` |
+| `TEAMS.md` | the plan for the teamwork eval and scaling curve, written before it's built |
 | `sandbox/lo-up.py` | turns loopback on inside an empty network namespace, where there's no `ip` |
 
 Like the runner, nothing here has a runtime dependency: it all runs with plain `node`.

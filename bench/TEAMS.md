@@ -1,0 +1,45 @@
+# Teams: the plan
+
+Next up for this suite: does a team of agents beat one agent given the same money, and how does that change as the team grows? This is the plan, written before any of it is built, so it can be held to.
+
+## What the runs so far already say
+
+Haiku 5.5, rewritten statements, 3 tries per task:
+
+| | Share of tasks solved, 95% interval |
+|---|---|
+| pass@1 | 73% (60% to 85%) |
+| pass@2 | 77% (64% to 88%) |
+| pass@3 | 79% (65% to 90%) |
+
+Two more tries buy 6 points, and that's with a perfect judge picking the winner. Haiku either gets a task or doesn't; the misses are the same tasks every time, mostly the L and XL ones. So "run more copies and pick one" has a ceiling near 79% here, and anything a team adds has to come from doing something one agent can't, not from rolling the dice more often. It also says where to look: 12 tasks failed all three tries, and 18 failed at least once.
+
+## The comparison
+
+Every arm gets the same budget per task, in dollars, as k single attempts.
+
+1. **One agent, k times the budget.** One attempt with k times the cap and turns. The baseline that's easy to forget: maybe the agent just needed longer.
+2. **Best of k.** k independent attempts, one kept. Picked without peeking at the hidden tests: the patch whose own tests pass, smallest first. pass@k above is the ceiling for this arm.
+3. **Team of k.** One planner writes a plan into the workspace; k - 1 workers each take a part in their own copy; a merger combines the patches and runs the tests. Coordination happens through files in the workspace, which also makes it traceable.
+4. **Ablations of 3.** No planner (workers split the work themselves from the statement), and no merger (patches applied in order, first conflict loses).
+
+k = 1, 2, 4, 8 is the scaling curve. The fleet runner already runs the attempts side by side under one budget; a team is one attempt made of several solve steps.
+
+## What gets measured
+
+- Resolve rate per arm, with the paired difference against arm 1, task by task. The 12 unchanged-statement tasks keep serving as the noise check.
+- Where teams fail, from transcripts: lost context between planner and workers, workers overwriting each other, merges that break tests, plans that are wrong. Those become the failure tags the trace reader will show (MAST's categories, renamed into plain words).
+- Cost and wall time per solved task. A team that's 5 points better at 4 times the price is a finding, not a win.
+
+## Cost, before asking for it
+
+At December 21 prices (about 1.5 cents per Haiku try):
+
+- Arms 1 to 3 on all 56 tasks, 3 tries, k = 2 and 4: 3 arms x (2 + 4) x 168 tries' worth, about $45. Too much for now.
+- The useful cheap version: only the 18 tasks that failed at least once with the rewritten statements, k = 2 and 4, 3 tries. Best of k comes almost free from single tries already paid for, now that every paid try keeps its patch. Arms 1 and 3 are about $10 together. If teams don't help on the tasks Haiku misses, they won't help on the ones it already solves.
+
+## Free first
+
+- Simulated teams through the real grader, to check the paired difference can see a 10-point gain on 18 tasks with 3 tries before paying for it. If it can't, the cheap version needs more tries, not more tasks.
+- The team runner itself (planner, workers, merger) tested against the fixture repo with scripted agents, the same way the controls test the grader.
+- The rerun of the 24 trimmed statements (about $1.10) comes before any of this, so the baseline is clean.
