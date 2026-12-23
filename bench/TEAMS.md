@@ -1,6 +1,6 @@
 # Teams: the plan
 
-Next up for this suite: does a team of agents beat one agent given the same money, and how does that change as the team grows? This is the plan, written before any of it is built, so it can be held to.
+Next up for this suite: does a team of agents beat one agent given the same money, and how does that change as the team grows? This is the plan, written before the paid runs, so it can be held to. The team runner itself is built (`team.ts`, below); nothing paid has run through it.
 
 ## What the runs so far already say
 
@@ -38,8 +38,19 @@ At December 21 prices (about 1.5 cents per Haiku try):
 - Arms 1 to 3 on all 56 tasks, 3 tries, k = 2 and 4: 3 arms x (2 + 4) x 168 tries' worth, about $45. Too much for now.
 - The useful cheap version: only the 18 tasks that failed at least once with the rewritten statements, k = 2 and 4, 3 tries. Best of k comes almost free from single tries already paid for, now that every paid try keeps its patch. Arms 1 and 3 are about $10 together. If teams don't help on the tasks Haiku misses, they won't help on the ones it already solves.
 
+## The team runner
+
+`team.ts` makes a team look like any other agent to the harness, so the fleet, the budget ledger and the grader don't change.
+
+- A planner splits the task into at most k parts and answers with JSON. The Claude planner gets read-only tools and 20% of the attempt's budget; a plan it can't read becomes one part, the whole task.
+- Each worker gets its own copy of the snapshot (files copied, installed packages hard-linked) and a statement that puts its part first and the whole task after. The rest of the budget is split evenly between workers, and they run at once.
+- The parts are merged into the attempt's snapshot in order with a three-way apply. A part that clashes is left out whole and reported, so a bad merge shows up as a failure with a cause, not as a mystery.
+- Every step goes into a timeline (role, part, start, end, cost, outcome), and each worker's transcript is kept, tagged with its part. That's what the trace reader will draw.
+
+Names: `team:<k>:claude[:model]` is the real thing. `team:<k>:planted:<chance>` is a control: a planner that reads the real fix's file list (so it peeks, and is never a result) and workers that do their part with a planted chance. With chance 1 a team must resolve whatever the oracle does; with 0, nothing. Both are tested through the real grader, along with two workers clashing on one file.
+
 ## Free first
 
 - Simulated teams through the real grader, to check the paired difference can see a 10-point gain on 18 tasks with 3 tries before paying for it. If it can't, the cheap version needs more tries, not more tasks.
-- The team runner itself (planner, workers, merger) tested against the fixture repo with scripted agents, the same way the controls test the grader.
+- The team runner itself (planner, workers, merger) tested against the fixture repo with scripted agents, the same way the controls test the grader. Done.
 - The rerun of the 24 trimmed statements (about $1.10) comes before any of this, so the baseline is clean.
