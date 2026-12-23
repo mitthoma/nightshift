@@ -49,6 +49,35 @@ At December 21 prices (about 1.5 cents per Haiku try):
 
 Names: `team:<k>:claude[:model]` is the real thing. `team:<k>:planted:<chance>` is a control: a planner that reads the real fix's file list (so it peeks, and is never a result) and workers that do their part with a planted chance. With chance 1 a team must resolve whatever the oracle does; with 0, nothing. Both are tested through the real grader, along with two workers clashing on one file.
 
+## Reading a team attempt
+
+`trace.ts` reads a results file and draws each team attempt as text: one lane per agent on a shared clock, with the critical path (the steps that set how long it took) in `#` and the rest in `=`. Under it go failure tags, sorted into the three groups of the MAST taxonomy (Cemri et al., 2025) in plain words: the task was set up wrong, the agents worked against each other, or nobody checked the combined result. Across a file it counts the tags.
+
+```
+node bench/trace.ts bench/results/runs/<run>.jsonl
+```
+
+The tags come from the timeline and the grade, not the transcripts, so they say what happened and not why. A planted team on three real tasks, for the record of what it looks like:
+
+```
+pq-tracker-pr12 seed 0: resolved, $0.00, 1 of 2 workers used, parallel efficiency 100%
+planner |=                                                 |
+p0      |                  ###########################     |
+merge   |                                            ######|
+         0                                             0.1s
+  [specification] The planner kept the task whole with 2 workers available.
+```
+
+## The paid run, in order
+
+The bench workflow takes `agent: team:K` now. The cheap version above, under a hard $11 for all of it, in this order so a run cut short still leaves pairs to compare:
+
+1. The 24 trimmed statements again, one agent, 3 tries (about $1.10). This makes the baseline clean, and sets which tasks count as misses.
+2. Teams of 2 and one agent with twice the budget, on the misses, 3 tries.
+3. Teams of 4 and one agent with four times the budget, on the misses, 3 tries.
+
+Each run has its own spend limit, and the limits add up to no more than $11.
+
 ## Free first
 
 - Simulated teams through the real grader, to check the paired difference can see a 10-point gain on 18 tasks with 3 tries before paying for it. If it can't, the cheap version needs more tries, not more tasks.
