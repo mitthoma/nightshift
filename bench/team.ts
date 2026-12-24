@@ -15,8 +15,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { runAsync, summaryOf, type Agent, type AgentContext, type AgentResult } from './agents.ts';
 import { git } from './git.ts';
+import { classify } from './paths.ts';
+import { runTests } from './runners.ts';
+import { startServices } from './services.ts';
 import { hash } from './sim.ts';
 import { rng } from './stats.ts';
+import type { TestReport } from './types.ts';
 import { diffSinceBase, overlay, tempDir } from './workspace.ts';
 
 export interface Part {
@@ -35,7 +39,7 @@ export interface Planner {
 
 /** One step of a team's attempt, in ms since the attempt started. */
 export interface Step {
-  role: 'planner' | 'worker' | 'merge';
+  role: 'planner' | 'worker' | 'merge' | 'check' | 'repair';
   part?: string;
   start: number;
   end: number;
@@ -50,6 +54,75 @@ export interface TeamOptions {
   workers: number;
   /** Share of the attempt's budget the planner may spend; the rest is split evenly between workers. */
   plannerShare?: number;
+  /**
+   * Runs tests on a folder and reports them. With one, the merged answer is checked, and if it broke tests
+   * that passed before, lost a part to a clash or changed nothing, one more agent gets the merged answer,
+   * what the check found and whatever budget is left. Free; only the repair costs.
+   */
+  check?: Checker;
+  /** Who repairs. The worker, unless given. */
+  repairer?: Agent;
+}
+
+/** Runs some tests in `dir` and reports them. `packageJson` is the base commit's, as the grader uses. */
+export type Checker = (ctx: AgentContext, dir: string, packageJson: string | undefined) => Promise<TestReport>;
+
+/** What a check found on the merged answer, against the same check on the base commit. */
+export interface Findings {
+  /** Tests that passed before and don't now, plus tests new since the base that don't pass. */
+  failing: string[];
+  /** Test files that no longer load. */
+  brokenFiles: string[];
+}
+
+/** What broke between two test reports. Tests that already failed at the base are the base's problem, not the team's. Pure. */
+export function regressions(before: Pick<TestReport, 'tests' | 'brokenFiles'>, after: Pick<TestReport, 'tests' | 'brokenFiles'>): Findings {
+  const failing = Object.entries(after.tests)
+    .filter(([id, status]) => status === 'fail' && (before.tests[id] === undefined || before.tests[id] === 'pass'))
+    .map(([id]) => id)
+    .sort();
+  const brokenFiles = after.brokenFiles.filter((f) => !before.brokenFiles.includes(f)).sort();
+  return { failing, brokenFiles };
+}
+
+/** The test files an agent in `dir` could run itself: every tracked or new test file outside end-to-end folders. */
+export function visibleTestFiles(dir: string): string[] {
+  const listed = git(dir, ['ls-files', '--cached', '--others', '--exclude-standard']).split('\n').filter(Boolean);
+  return listed.filter((p) => classify(p) === 'test' && fs.existsSync(path.join(dir, p))).sort();
+}
+
+/**
+ * The checker the paid runs use: the repo's own tests, as they stand in the folder, run the way the grader
+ * runs tests. Never the hidden tests the answer is graded by, which aren't in the folder; a single agent
+ * could run exactly these with its own shell.
+ */
+export const visibleTests: Checker = async (ctx, dir, packageJson) => {
+  const files = visibleTestFiles(dir);
+  if (!files.length) return { tests: {}, brokenFiles: [], exitCode: 0, durationMs: 0 };
+  const services = await startServices(ctx.task.services);
+  try {
+    return runTests(dir, ctx.task.runner, files, packageJson, { env: services.env, timeoutMs: 5 * 60_000 });
+  } finally {
+    services.stop();
+  }
+};
+
+/** What the repairing agent is told: what happened, what the check found, the left-out parts, then the task. Pure. */
+export function repairStatement(statement: string, found: Findings & { conflicted: { part: string; patch: string }[]; empty: boolean }, workers: number): string {
+  const lines: string[] = [`${workers} people worked on this task at the same time, each on one part, and their changes have been merged into this copy of the repository. A check then ran the repository's own tests on the merged result.`];
+  if (found.empty) lines.push('', 'Nobody changed anything, so the task is still undone.');
+  if (found.failing.length) {
+    const shown = found.failing.slice(0, 30);
+    lines.push('', `Tests that passed before these changes, or that the changes added, and that fail now (${found.failing.length}):`, ...shown.map((t) => `- ${t}`));
+    if (found.failing.length > shown.length) lines.push(`- and ${found.failing.length - shown.length} more`);
+  }
+  if (found.brokenFiles.length) lines.push('', 'Test files that no longer load:', ...found.brokenFiles.slice(0, 20).map((f) => `- ${f}`));
+  for (const c of found.conflicted) {
+    const patch = c.patch.length > 8000 ? `${c.patch.slice(0, 8000)}\n[cut at 8000 characters]` : c.patch;
+    lines.push('', `Part ${c.part} clashed with work already merged and was left out. Its changes, for reference:`, '```diff', patch, '```');
+  }
+  lines.push('', 'Finish the task in this copy: fix what the check found, and bring in what was left out if it is still needed. Run the tests yourself to confirm.', '', 'The whole task:', '', statement);
+  return lines.join('\n');
 }
 
 /** The statement a worker sees: its part first, then the whole task for context. Pure. */
@@ -90,10 +163,10 @@ export function mergePatches(dir: string, patches: { part: string; patch: string
 }
 
 /** A copy of a snapshot for one worker: the files and their history copied, installed packages hard-linked. */
-function copyFor(workdir: string, dest: string): void {
+function copyFor(workdir: string, dest: string, withPending = true): void {
   execFileSync('git', ['clone', '-q', '--no-hardlinks', workdir, dest], { stdio: 'pipe' });
   // Anything the attempt already changed, so every worker starts from the same place.
-  const pending = diffSinceBase(workdir);
+  const pending = withPending ? diffSinceBase(workdir) : '';
   if (pending.trim()) {
     const file = `${dest}.pending.patch`;
     fs.writeFileSync(file, pending);
@@ -114,6 +187,9 @@ export function team(name: string, options: TeamOptions): Agent {
       const at = () => Date.now() - t0;
       const steps: Step[] = [];
       const plannerBudget = ctx.budgetUsd * (options.plannerShare ?? 0.2);
+      // The base commit's package.json, read before anyone can change it: the grader runs tests by it too.
+      const pkgFile = path.join(ctx.workdir, 'package.json');
+      const packageJson = fs.existsSync(pkgFile) ? fs.readFileSync(pkgFile, 'utf8') : undefined;
 
       let start = at();
       const planned = await options.planner.plan({ ...ctx, budgetUsd: plannerBudget }, options.workers);
@@ -144,11 +220,62 @@ export function team(name: string, options: TeamOptions): Agent {
         start = at();
         const { merged, conflicted } = mergePatches(ctx.workdir, results.map((r) => ({ part: r.part, patch: r.patch })));
         steps.push({ role: 'merge', start, end: at(), costUsd: 0, outcome: conflicted.length ? `${conflicted.length} part(s) did not merge` : `${merged.length} merged` });
-        const costUsd = planned.costUsd + results.reduce((a, r) => a + r.result.costUsd, 0);
+        let costUsd = planned.costUsd + results.reduce((a, r) => a + r.result.costUsd, 0);
         const traces = results.filter((r) => r.result.trace).map((r) => `{"type":"team_part","part":${JSON.stringify(r.part)}}\n${r.result.trace}`);
+
+        let check: Record<string, unknown> | undefined;
+        if (options.check) {
+          const checker = options.check;
+          // The base's own test results, run only when something fails, in a clean copy of the base.
+          let before: TestReport | undefined;
+          const baseline = async () => {
+            if (!before) {
+              const dir = path.join(root, 'base');
+              copyFor(ctx.workdir, dir, false);
+              before = await checker(ctx, dir, packageJson);
+            }
+            return before;
+          };
+          const examine = async (): Promise<Findings> => {
+            const report = await checker(ctx, ctx.workdir, packageJson);
+            const anyFailing = report.brokenFiles.length > 0 || Object.values(report.tests).some((s) => s === 'fail');
+            return anyFailing ? regressions(await baseline(), report) : { failing: [], brokenFiles: [] };
+          };
+          const said = (f: Findings) => (f.failing.length || f.brokenFiles.length ? `${f.failing.length} failing, ${f.brokenFiles.length} not loading` : 'passed');
+
+          start = at();
+          const found = await examine();
+          const empty = merged.length === 0;
+          const needsRepair = found.failing.length > 0 || found.brokenFiles.length > 0 || conflicted.length > 0 || empty;
+          steps.push({ role: 'check', start, end: at(), costUsd: 0, outcome: empty ? 'nothing changed' : conflicted.length && !found.failing.length && !found.brokenFiles.length ? 'a part was left out' : said(found) });
+          check = { failing: found.failing.length, brokenFiles: found.brokenFiles.length, empty, repaired: false };
+
+          const left = ctx.budgetUsd - costUsd;
+          if (needsRepair && left >= 0.01) {
+            const repairer = options.repairer ?? options.worker;
+            const statement = repairStatement(ctx.task.statement, { ...found, conflicted: results.filter((r) => conflicted.includes(r.part)), empty }, parts.length);
+            const patchBefore = diffSinceBase(ctx.workdir);
+            start = at();
+            let repair: AgentResult;
+            try {
+              repair = await repairer.solve({ ...ctx, budgetUsd: left, seed: ctx.seed * 100 + 99, task: { ...ctx.task, statement } });
+            } catch (error) {
+              repair = { costUsd: 0, meta: { error: String((error as Error).message ?? error).slice(0, 300) } };
+            }
+            costUsd += repair.costUsd;
+            const changed = diffSinceBase(ctx.workdir) !== patchBefore;
+            steps.push({ role: 'repair', start, end: at(), costUsd: repair.costUsd, outcome: changed ? 'patch' : 'no change' });
+            if (repair.trace) traces.push(`{"type":"team_part","part":"repair"}\n${repair.trace}`);
+            // Checked again, for the record only: nothing more is spent on what it finds.
+            start = at();
+            const after = await examine();
+            steps.push({ role: 'check', start, end: at(), costUsd: 0, outcome: said(after) });
+            check = { ...check, repaired: true, changed, after: { failing: after.failing.length, brokenFiles: after.brokenFiles.length } };
+          }
+        }
         return {
           costUsd,
-          meta: { team: { workers: options.workers, parts: parts.length, merged, conflicted, steps: steps.sort((a, b) => a.start - b.start), plan: planned.meta } },
+          meta: { team: { workers: options.workers, parts: parts.length, merged, conflicted, steps: steps.sort((a, b) => a.start - b.start), plan: planned.meta, ...(check ? { check } : {}) } },
           ...(traces.length ? { trace: traces.join('\n') } : {}),
         };
       } finally {

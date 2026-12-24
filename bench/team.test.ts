@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { git } from './git.ts';
 import { isRejection, mineRepo } from './mine.ts';
 import { agentByName, execute } from './run.ts';
-import { byFixFiles, claudePlanner, clobberWorker, jsonObjects, mergePatches, partsFrom, planPrompt, plantedWorker, team, wholeTask, workerStatement, type Planner, type Step } from './team.ts';
+import { byFixFiles, claudePlanner, clobberWorker, jsonObjects, mergePatches, partsFrom, planPrompt, plantedWorker, regressions, repairStatement, team, visibleTestFiles, visibleTests, wholeTask, workerStatement, type Planner, type Step } from './team.ts';
 import { buildFixture, META, type Fixture } from './test/fixture.ts';
 import type { Task } from './types.ts';
 import { validate } from './validate.ts';
@@ -116,6 +116,47 @@ describe('teams through the real grader', () => {
     expect(t.parts).toBe(2);
   }, 30_000);
 
+  const twoParts: Planner = { name: 'two', paid: false, plan: async () => ({ parts: [{ id: 'a', brief: 'x' }, { id: 'b', brief: 'y' }], costUsd: 0, meta: {} }) };
+  type Checked = { failing: number; brokenFiles: number; empty: boolean; repaired: boolean; changed?: boolean; after?: { failing: number; brokenFiles: number } };
+
+  it('with a checker, a team whose parts all land is checked once and not sent back', async () => {
+    const { g, team: t } = await runTeam(team('checked', { planner: byFixFiles, worker: plantedWorker(1), workers: 3, check: visibleTests }));
+    expect(g.verdict).toBe('resolved');
+    expect(t.steps.map((s) => s.role)).toEqual(['planner', 'worker', 'merge', 'check']);
+    expect(t.steps.at(-1)!.outcome).toBe('passed');
+    expect((t as unknown as { check: Checked }).check).toMatchObject({ failing: 0, repaired: false });
+  }, 60_000);
+
+  it('the checker catches a clash that broke the visible tests, and the repair fixes it', async () => {
+    const { g, team: t } = await runTeam(team('clash-checked', { planner: twoParts, worker: clobberWorker, workers: 2, check: visibleTests, repairer: plantedWorker(1) }));
+    const check = (t as unknown as { check: Checked }).check;
+    expect(t.conflicted).toHaveLength(1);
+    expect(check.failing + check.brokenFiles).toBeGreaterThan(0);
+    expect(check).toMatchObject({ repaired: true, changed: true, after: { failing: 0, brokenFiles: 0 } });
+    expect(t.steps.map((s) => s.role)).toEqual(['planner', 'worker', 'worker', 'merge', 'check', 'repair', 'check']);
+    expect(g.verdict).toBe('resolved');
+  }, 60_000);
+
+  it('a team that changed nothing is sent back, and a repair that also does nothing still fails', async () => {
+    const sent = await runTeam(team('idle-checked', { planner: wholeTask, worker: plantedWorker(0), workers: 1, check: visibleTests, repairer: plantedWorker(1) }));
+    expect((sent.team as unknown as { check: Checked }).check).toMatchObject({ empty: true, repaired: true });
+    expect(sent.g.verdict).toBe('resolved');
+    const lazy = await runTeam(team('idle-twice', { planner: wholeTask, worker: plantedWorker(0), workers: 1, check: visibleTests }));
+    expect((lazy.team as unknown as { check: Checked }).check).toMatchObject({ empty: true, repaired: true, changed: false });
+    expect(lazy.g.verdict).toBe('unresolved');
+  }, 60_000);
+
+  it('the checker never sees the grading tests', async () => {
+    const seen: string[][] = [];
+    const spy: typeof visibleTests = async (ctx, dir, pkg) => {
+      seen.push(visibleTestFiles(dir));
+      return visibleTests(ctx, dir, pkg);
+    };
+    await runTeam(team('spy', { planner: twoParts, worker: clobberWorker, workers: 2, check: spy, repairer: plantedWorker(0) }));
+    expect(seen.length).toBeGreaterThan(0);
+    for (const files of seen) for (const hidden of task.hiddenTests) expect(files).not.toContain(hidden);
+  }, 60_000);
+
   it('a plan with no parts is an attempt that changed nothing', async () => {
     const none: Planner = { name: 'none', paid: false, plan: async () => ({ parts: [], costUsd: 0.01, meta: {} }) };
     const { g, team: t } = await runTeam(team('empty', { planner: none, worker: plantedWorker(1), workers: 2 }));
@@ -174,5 +215,32 @@ describe('finding JSON in an answer', () => {
   it('skips braces inside strings and keeps each top-level object', () => {
     expect(jsonObjects('a {"x": "}{"} b {"y": {"z": 1}} c {')).toEqual(['{"x": "}{"}', '{"y": {"z": 1}}']);
     expect(jsonObjects('{"q": "a \\" } b"}')).toEqual(['{"q": "a \\" } b"}']);
+  });
+});
+
+describe('the checker', () => {
+  it('counts only what got worse: tests that passed and fail now, new tests that fail, files that stopped loading', () => {
+    const before = { tests: { a: 'pass', b: 'fail', c: 'pass', d: 'skip' } as const, brokenFiles: ['old.test.ts'] };
+    const after = { tests: { a: 'fail', b: 'fail', c: 'pass', d: 'fail', e: 'fail', f: 'pass' } as const, brokenFiles: ['old.test.ts', 'new.test.ts'] };
+    expect(regressions(before, after)).toEqual({ failing: ['a', 'e'], brokenFiles: ['new.test.ts'] });
+    expect(regressions(after, after)).toEqual({ failing: [], brokenFiles: [] });
+  });
+
+  it('tells the repairer what broke and what was left out, then the task', () => {
+    const s = repairStatement('# Task\n\nDo it.', { failing: Array.from({ length: 35 }, (_, i) => `t${i}`), brokenFiles: ['x.test.ts'], conflicted: [{ part: 'b', patch: 'diff --git a/y b/y' }], empty: false }, 2);
+    expect(s).toContain('2 people');
+    expect(s).toContain('- t29');
+    expect(s).not.toContain('- t30\n');
+    expect(s).toContain('and 5 more');
+    expect(s).toContain('x.test.ts');
+    expect(s).toContain('Part b clashed');
+    expect(s.indexOf('Part b')).toBeLessThan(s.indexOf('# Task'));
+    expect(repairStatement('t', { failing: [], brokenFiles: [], conflicted: [], empty: true }, 1)).toContain('Nobody changed anything');
+  });
+
+  it('builds checked teams from a name', () => {
+    expect(agentByName('team:2+check:planted:1')?.name).toBe('team:2+check:planted:1');
+    expect(agentByName('team:2+check:claude:claude-haiku-5-5')?.paid).toBe(true);
+    expect(agentByName('team:2+chek:planted:1')).toBeUndefined();
   });
 });

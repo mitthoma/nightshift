@@ -82,6 +82,16 @@ Each run has its own spend limit, and the limits add up to no more than $11.
 
 Run December 23 and 24; the full write-up is in the README, under "Teams against one agent". Short version: teams of 2 and 4 did no better than one agent, and a little worse than the best of k solo tries. Arm 1 (one agent with k times the budget) was dropped before it ran: on these 18 tasks no try had ever come near its budget (3.2 cents of 15 at most) or its turn limit (36 of 60), so more of either would have bought nothing. Arm 2 became fresh solo tries rather than tries already paid for, because the paid ones are the tries the tasks were picked by and would have flattered the teams by about 10 points. The ablations are on hold; the next team to try has a checker that runs the tests on the merged answer.
 
+## The checker
+
+`team:K+check` is the same team with one more step after the merge. A checker runs the repo's own tests (every test file in the folder, outside end-to-end folders) on the merged answer, the way the grader runs tests. It never sees the grading tests: those aren't in the folder, and a single agent with a shell could run exactly what the checker runs. A test that already failed at the base commit doesn't count against the team.
+
+If the merged answer broke a test that passed before, made a new test that fails, lost a part to a clash, or changed nothing at all, one more agent gets the merged answer, what the check found, the left-out parts' diffs and whatever is left of the attempt's budget. Then the check runs once more, for the record only. The check is free; the repair is the only new cost.
+
+One catch, on purpose: when the real fix rewrites an existing test, the old version of that test fails on a correct answer, and the checker reports it. A single agent running the tests meets the same false alarm, so the arms stay even, but a repairer can talk itself into undoing good work. The trace reader tags it when a repair happens and the attempt still fails.
+
+Free run on the 18 tasks with simulated workers (`team:2+check:planted:0.5`): every check ran, in 0.2 to 22 seconds, and repairs happened where they should.
+
 ## Free first
 
 - Simulated teams through the real grader, to check the paired difference can see a 10-point gain on 18 tasks with 3 tries before paying for it. If it can't, the cheap version needs more tries, not more tasks.

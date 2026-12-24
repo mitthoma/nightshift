@@ -26,7 +26,7 @@ import zlib from 'node:zlib';
 import path from 'node:path';
 import { CONTROLS, claude, type Agent } from './agents.ts';
 import { simulated } from './sim.ts';
-import { byFixFiles, claudePlanner, plantedWorker, team } from './team.ts';
+import { byFixFiles, claudePlanner, plantedWorker, team, visibleTests } from './team.ts';
 import { grade } from './grade.ts';
 import { compose } from './statement.ts';
 import type { Attempt, Grade, Rewrite, Task } from './types.ts';
@@ -72,16 +72,20 @@ export function agentByName(name: string): Agent | undefined {
   if (name === 'claude' || name.startsWith('claude:')) return claude({ model: name.split(':')[1] });
   // team:<workers>:claude[:model] is a Claude planner and Claude workers. team:<workers>:planted:<chance>
   // is a control: a planner that reads the real fix's files and workers that do their part with that chance.
-  const t = /^team:(\d+):(.+)$/.exec(name);
+  // team:<workers>+check:... adds a checker: the repo's own visible tests on the merged answer, and one
+  // repair by a worker when they broke or a part was lost.
+  const t = /^team:(\d+)(\+check)?:(.+)$/.exec(name);
   if (t) {
     const workers = Number(t[1]);
     if (!(workers >= 1 && workers <= 16)) return undefined;
-    if (t[2] === 'claude' || t[2].startsWith('claude:')) {
-      const model = t[2].split(':')[1];
-      return team(`${workers}:${t[2]}`, { planner: claudePlanner({ model }), worker: claude({ model }), workers });
+    const label = `${workers}${t[2] ?? ''}:${t[3]}`;
+    const check = t[2] ? { check: visibleTests } : {};
+    if (t[3] === 'claude' || t[3].startsWith('claude:')) {
+      const model = t[3].split(':')[1];
+      return team(label, { planner: claudePlanner({ model }), worker: claude({ model }), workers, ...check });
     }
-    const planted = /^planted:(0|1|0?\.\d+)$/.exec(t[2]);
-    if (planted) return team(`${workers}:${t[2]}`, { planner: byFixFiles, worker: plantedWorker(Number(planted[1])), workers });
+    const planted = /^planted:(0|1|0?\.\d+)$/.exec(t[3]);
+    if (planted) return team(label, { planner: byFixFiles, worker: plantedWorker(Number(planted[1])), workers, ...check });
     return undefined;
   }
   // sim:<lines>[:<steepness>[:<seconds>]] plants a 50% horizon of <lines> non-test lines, and optionally a

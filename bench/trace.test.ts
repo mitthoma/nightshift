@@ -82,6 +82,16 @@ describe('failure tags', () => {
     expect(tags(attempt({}, { conflicted: ['a', 'b'], merged: [] }))[0].says).toContain('2 parts clashed');
   });
 
+  it('with a checker, tells a check that passed apart from a repair that did nothing or did not help', () => {
+    const passed = { failing: 0, brokenFiles: 0, empty: false, repaired: false };
+    expect(tags(attempt({ verdict: 'unresolved' }, { check: passed })).map((t) => t.id)).toEqual(['passed-check-but-wrong']);
+    const idle = { ...passed, failing: 2, repaired: true, changed: false, after: { failing: 2, brokenFiles: 0 } };
+    const found = tags(attempt({ verdict: 'unresolved' }, { check: idle }));
+    expect(found.map((t) => t.id)).toEqual(['repair-no-change', 'repaired-but-wrong']);
+    expect(found[1].says).toContain('still failing');
+    expect(tags(attempt({ verdict: 'resolved' }, { check: { ...idle, changed: true, after: { failing: 0, brokenFiles: 0 } } }))).toEqual([]);
+  });
+
   it('counts tags across attempts, most common first', () => {
     const all = [attempt({ verdict: 'unresolved' }), attempt({ verdict: 'unresolved' }), attempt({}, { parts: 1, plan: {} })];
     expect(tally(all)).toEqual([
