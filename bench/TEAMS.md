@@ -78,6 +78,10 @@ The bench workflow takes `agent: team:K` now. The cheap version above, under a h
 
 Each run has its own spend limit, and the limits add up to no more than $11.
 
+## What happened
+
+Run December 23 and 24; the full write-up is in the README, under "Teams against one agent". Short version: teams of 2 and 4 did no better than one agent, and a little worse than the best of k solo tries. Arm 1 (one agent with k times the budget) was dropped before it ran: on these 18 tasks no try had ever come near its budget (3.2 cents of 15 at most) or its turn limit (36 of 60), so more of either would have bought nothing. Arm 2 became fresh solo tries rather than tries already paid for, because the paid ones are the tries the tasks were picked by and would have flattered the teams by about 10 points. The ablations are on hold; the next team to try has a checker that runs the tests on the merged answer.
+
 ## Free first
 
 - Simulated teams through the real grader, to check the paired difference can see a 10-point gain on 18 tasks with 3 tries before paying for it. If it can't, the cheap version needs more tries, not more tasks.
