@@ -193,9 +193,52 @@ From the trace reader (`node bench/trace.ts <run>.jsonl`), across the 108 team t
 
 The biggest number is the plainest: parts merged cleanly and the combined answer was wrong, and this team has nobody whose job is to run the tests on it. Clashes double going from 2 workers to 4, which is what you'd expect from more people editing the same few files. The planner chose not to split about one task in five, so some of the team tries were really solo tries with a planner's overhead.
 
-What it doesn't settle: one model, 18 tasks, 3 team tries each, and a team without a checker. The next team to try is one whose last step runs the tests on the merged answer and sends a failing part back. That's the cheapest fix for the biggest failure.
+### A team with a checker
 
-Spend for all of it, December 23 and 24: about $8.10 of the $11 approved (the rerun of the trimmed statements, both teams, and 208 fresh solo tries). The transcripts and patches are on each run's `bench-results/` branch rather than here, to keep this repo small.
+The obvious fix for the biggest failure: after the merge, run the repo's own tests on the combined answer, and if something broke, a part got lost or nothing changed, send it back to one more agent with what was found. The checker runs only the tests a single agent could run itself; the grading tests are never in its folder ([TEAMS.md](TEAMS.md#the-checker) has the details). Same 18 tasks, 3 tries, team of 2, December 24.
+
+| Arm | Solved | Rate, 95% interval | Cost |
+|---|---|---|---|
+| Team of 2 | 14 of 54 | 26% (16% to 39%) | $1.40 |
+| Team of 2 with a checker | 15 of 54 | 28% (18% to 41%) | $1.42 |
+
+| Team | Against | Difference, 95% interval |
+|---|---|---|
+| With a checker | one solo try | +5 points (+1 to +9) |
+| With a checker | best of 2 solo tries | -2 points (-4 to 0) |
+| With a checker | the same team without one | +2 points (0 to +6) |
+
+**One more solve, on one task.** The checker passed the merged answer 42 times out of 54, and 32 of those were wrong. It sent 12 back; 6 of those ended up right and 6 didn't. The repairs were cheap (about a cent each), so the checker cost almost nothing, and bought almost nothing.
+
+It's the same story as the allocator below: on these tasks the repo's own tests can't tell a right answer from a wrong one. The merged answers weren't failing visible tests; they were failing tests nobody had written yet. A checker is only as good as what it checks against, and this one checks against the old tests. Beating the best of k solo tries needs a check that knows something new: tests written for the task, a reviewer that reads the statement against the diff, or both. Writing tests first is the next thing worth trying, and it would need its own money.
+
+What it doesn't settle: one model, 18 tasks, 3 team tries per arm.
+
+Spend for all of it, December 23 and 24: about $9.50 of the $11 approved (the rerun of the trimmed statements, three teams, and 208 fresh solo tries). The transcripts and patches are on each run's `bench-results/` branch rather than here, to keep this repo small.
+
+## Spending a budget across tasks
+
+The compute allocator (`allocate.ts`) asks a narrower question than the teams did: with a fixed pile of money and a list of tasks, which tasks get another try? Spending evenly wastes money on tasks that are already done. Spending by the grade is cheating, since the grading tests are the answer key. What an agent could really have is the repo's own tests, the same ones the checker in `team.ts` runs. A try is "green" when its patch applies, changes something, and breaks no visible test that passed before.
+
+Nothing here paid for a try. The 208 fresh solo tries on the 18 hard tasks were already bought; their patches were replayed through the visible tests for free (`bench/results/signals/fresh-solo-18.jsonl`), then each policy was run on 2,000 draws, with tasks resampled by cluster and each task's tries shuffled.
+
+| Policy | Solved | 95% interval | Against one try | Spend | Tries |
+|---|---|---|---|---|---|
+| 1 try each | 23% | 5% to 44% | | $0.34 | 18 |
+| 2 tries each | 25% | 6% to 47% | +2 (-6 to +12) | $0.68 | 36 |
+| 4 tries each | 26% | 6% to 47% | +3 (-5 to +12) | $1.36 | 72 |
+| Until green, at most 4 | 26% | 6% to 47% | +3 (-5 to +12) | $0.53 | 26 |
+| $0.68 shared, at most 4 per task | 26% | 6% to 47% | +3 (-6 to +12) | $0.52 | 26 |
+| Best of 2, picked by the grader | 29% | 11% to 53% | +6 (0 to +18) | $0.68 | 36 |
+| Best of 4, picked by the grader | 34% | 12% to 59% | +11 (0 to +29) | $1.36 | 72 |
+
+Two things fall out.
+
+**Stopping at green saves money and nothing else.** "Until green" gets what "4 each" gets for 39% of the money, because most tries come back green on the first go. But "4 each" barely beats one try either. More tries only help if you can tell which one is right.
+
+**The visible tests can't tell.** 157 of the 208 tries came back green, and 36 of those were right (23%). Of the 51 that weren't green, 11 were right (22%). On these tasks, green says nothing about whether an answer is right. The worst case is one task where 11 of 12 tries were right and only one came back green: the real fix rewrites an existing test, so the old version fails on a correct answer. The gap between the grader picking (34% at 4 tries) and the signal picking (26%) is 8 points, and that's what a better checker could be worth here. The interval on that gap is wide, and it's an upper bound: no real checker is the answer key.
+
+What it doesn't settle: these are the 18 tasks Haiku finds hardest, where nearly everything is wrong. On the full suite, where most tasks get solved on the first try, stopping early should matter more. The earlier runs didn't keep their patches, so that has to wait for a run that does.
 
 ## The fleet runner
 
@@ -283,6 +326,7 @@ node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md
 | `team.ts` | a team as one agent: planner, workers in their own copies, a three-way merge, a timeline |
 | `trace.ts` | the trace reader: one lane per agent, the critical path, and failure tags for team attempts |
 | `teams.ts` | teams against fresh solo tries: one try, and the best of k |
+| `allocate.ts` | the compute allocator: replays paid tries under spending policies, by the visible-test signal |
 | `sandbox/lo-up.py` | turns loopback on inside an empty network namespace, where there's no `ip` |
 
 Like the runner, nothing here has a runtime dependency: it all runs with plain `node`.

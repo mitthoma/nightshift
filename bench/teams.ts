@@ -60,7 +60,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const signed = (x: number) => `${x >= 0 ? '+' : ''}${Math.round(x * 100)}`;
 
 /** The comparison as a markdown section. */
-export function compareSection(solo: Row[], teams: { k: number; rows: Row[] }[]): string {
+export function compareSection(solo: Row[], teams: { k: number; rows: Row[]; checked?: boolean }[]): string {
   const soloTasks = byTask(solo);
   const solved = (rows: Row[]) => rows.filter((r) => r.verdict === 'resolved').length;
   const cost = (rows: Row[]) => rows.reduce((a, r) => a + r.costUsd, 0);
@@ -71,13 +71,14 @@ export function compareSection(solo: Row[], teams: { k: number; rows: Row[] }[])
     return `| ${label} | ${solved(rows)} of ${rows.length} | ${pct(w.point)} (${pct(w.low)} to ${pct(w.high)}) | $${c.toFixed(2)} | ${each} |`;
   };
   const out = ['| Arm | Solved | Rate, 95% interval | Cost | Per solve |', '|---|---|---|---|---|', line('One agent, fresh tries', solo)];
-  for (const t of teams) out.push(line(`Team of ${t.k}`, t.rows));
+  const name = (t: { k: number; checked?: boolean }) => `Team of ${t.k}${t.checked ? ' with a checker' : ''}`;
+  for (const t of teams) out.push(line(name(t), t.rows));
   out.push('', '| Team | Against | Team | Solo | Difference, 95% interval | Tasks |', '|---|---|---|---|---|---|');
   for (const t of teams) {
     for (const k of [1, t.k]) {
       const d = teamVsSolo(byTask(t.rows), soloTasks, k);
       if (!d.tasks) continue;
-      out.push(`| Team of ${t.k} | ${k === 1 ? 'one try' : `best of ${k} tries`} | ${pct(d.team)} | ${pct(d.solo)} | ${signed(d.point)} points (${signed(d.low)} to ${signed(d.high)}) | ${d.tasks} |`);
+      out.push(`| ${name(t)} | ${k === 1 ? 'one try' : `best of ${k} tries`} | ${pct(d.team)} | ${pct(d.solo)} | ${signed(d.point)} points (${signed(d.low)} to ${signed(d.high)}) | ${d.tasks} |`);
     }
   }
   return out.join('\n');
@@ -93,7 +94,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const teams = values.team.map((f) => {
     const k = Number(/team(\d+)/.exec(f)?.[1] ?? NaN);
     if (!(k >= 1)) throw new Error(`can't tell the team size from ${f}; its name should say teamK`);
-    return { k, rows: readRows([f]) };
+    return { k, rows: readRows([f]), checked: /team\d+check/.test(f) };
   });
   console.log(compareSection(readRows(values.solo.split(',')), teams));
 }

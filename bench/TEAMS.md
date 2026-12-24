@@ -80,7 +80,7 @@ Each run has its own spend limit, and the limits add up to no more than $11.
 
 ## What happened
 
-Run December 23 and 24; the full write-up is in the README, under "Teams against one agent". Short version: teams of 2 and 4 did no better than one agent, and a little worse than the best of k solo tries. Arm 1 (one agent with k times the budget) was dropped before it ran: on these 18 tasks no try had ever come near its budget (3.2 cents of 15 at most) or its turn limit (36 of 60), so more of either would have bought nothing. Arm 2 became fresh solo tries rather than tries already paid for, because the paid ones are the tries the tasks were picked by and would have flattered the teams by about 10 points. The ablations are on hold; the next team to try has a checker that runs the tests on the merged answer.
+Run December 23 and 24; the full write-up is in the README, under "Teams against one agent". Short version: teams of 2 and 4 did no better than one agent, and a little worse than the best of k solo tries. Arm 1 (one agent with k times the budget) was dropped before it ran: on these 18 tasks no try had ever come near its budget (3.2 cents of 15 at most) or its turn limit (36 of 60), so more of either would have bought nothing. Arm 2 became fresh solo tries rather than tries already paid for, because the paid ones are the tries the tasks were picked by and would have flattered the teams by about 10 points. The ablations are on hold. A team of 2 with a checker (below) ran on December 24: 15 of 54 against 14 without, for about the same money, because the repo's own tests pass most wrong answers.
 
 ## The checker
 
@@ -90,7 +90,7 @@ If the merged answer broke a test that passed before, made a new test that fails
 
 One catch, on purpose: when the real fix rewrites an existing test, the old version of that test fails on a correct answer, and the checker reports it. A single agent running the tests meets the same false alarm, so the arms stay even, but a repairer can talk itself into undoing good work. The trace reader tags it when a repair happens and the attempt still fails.
 
-Free run on the 18 tasks with simulated workers (`team:2+check:planted:0.5`): every check ran, in 0.2 to 22 seconds, and repairs happened where they should.
+Free run on the 18 tasks with simulated workers (`team:2+check:planted:0.5`): every check ran, in 0.2 to 22 seconds, and repairs happened where they should. The paid run is in the README, under "A team with a checker".
 
 ## Free first
 

@@ -99,4 +99,4 @@ Neither suite talks to GitHub or Anthropic.
 
 ## How CI gates a change
 
-`ci.yml` runs four jobs on every pull request and on pushes to main: Typecheck (runner and infra), Unit tests (with coverage), E2E, and AWS templates (infra tests plus `cdk synth`). The ruleset in `.github/rulesets/main.json` requires all four, a pull request, and resolved review threads before anything lands on main, and blocks force-pushes and branch deletion. `collect.yml`'s log commits go through the Actions integration, which the ruleset lets bypass.
+`ci.yml` runs four jobs on every pull request and on pushes to main: Typecheck (runner and infra), Unit tests (with coverage), E2E, and AWS templates (infra tests plus `cdk synth`). The ruleset in `.github/rulesets/main.json` blocks force-pushes and deleting main, and nothing more: `collect.yml` commits its logs straight to main, and a personal repo's ruleset can't let the Actions integration bypass a pull-request rule. So the four checks are kept by habit, not enforced.
