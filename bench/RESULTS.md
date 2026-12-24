@@ -35,118 +35,29 @@ Agents that cost nothing and whose score is known in advance. If any line below 
 
 | Agent | Attempts | Resolved | Rate, 95% interval over changes | Tampered | Edited old tests | Cost | 50% size horizon |
 |---|---|---|---|---|---|---|---|
-| sim:100 | 90 | 38 | 42% (29% to 57%) | 0 | 0 | $0.00 | 88 lines |
-| claude:claude-haiku-5-5 | 90 | 19 | 21% (8% to 37%) | 0 | 33 | $1.38 | 7 lines |
-| claude:claude-haiku-5-5 | 168 | 56 | 33% (14% to 50%) | 0 | 80 | $2.54 | 32 lines |
-| claude:claude-haiku-5-5, rewritten statements | 168 | 123 | 73% (60% to 85%) | 0 | 81 | $2.47 | 261 lines |
+| claude:claude-haiku-5-5, rewritten statements | 46 | 11 | 24% (8% to 45%) | 0 | 17 | $0.88 | 64 lines |
 
 The splits below use Wilson intervals over attempts. Tries of the same task are not independent, so these intervals are narrower than they should be; read them as rough.
-
-#### sim:100, split
-
-| Statement from | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| commit | 5 | 15 | 5 | 33% (15% to 58%) |
-| issue | 8 | 24 | 13 | 54% (35% to 72%) |
-| pull-request | 17 | 51 | 20 | 39% (27% to 53%) |
-
-| Size | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| L | 8 | 24 | 9 | 38% (21% to 57%) |
-| M | 13 | 39 | 18 | 46% (32% to 61%) |
-| S | 4 | 12 | 11 | 92% (65% to 99%) |
-| XL | 5 | 15 | 0 | 0% (0% to 20%) |
-
-| Repo | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| datacentersnearme | 9 | 27 | 5 | 19% (8% to 37%) |
-| nightshift | 3 | 9 | 6 | 67% (35% to 88%) |
-| pq-tracker | 18 | 54 | 27 | 50% (37% to 63%) |
-
-#### claude:claude-haiku-5-5, split
-
-| Statement from | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| commit | 5 | 15 | 0 | 0% (0% to 20%) |
-| issue | 8 | 24 | 18 | 75% (55% to 88%) |
-| pull-request | 17 | 51 | 1 | 2% (0% to 10%) |
-
-| Size | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| L | 8 | 24 | 5 | 21% (9% to 40%) |
-| M | 13 | 39 | 13 | 33% (21% to 49%) |
-| S | 4 | 12 | 1 | 8% (1% to 35%) |
-| XL | 5 | 15 | 0 | 0% (0% to 20%) |
-
-| Repo | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| datacentersnearme | 9 | 27 | 0 | 0% (0% to 12%) |
-| nightshift | 3 | 9 | 0 | 0% (0% to 30%) |
-| pq-tracker | 18 | 54 | 19 | 35% (24% to 49%) |
-
-#### claude:claude-haiku-5-5, split
-
-| Statement from | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| commit | 21 | 63 | 38 | 60% (48% to 71%) |
-| issue | 12 | 36 | 16 | 44% (30% to 60%) |
-| pull-request | 23 | 69 | 2 | 3% (1% to 10%) |
-
-| Size | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| L | 12 | 36 | 5 | 14% (6% to 29%) |
-| M | 25 | 75 | 29 | 39% (28% to 50%) |
-| S | 14 | 42 | 22 | 52% (38% to 67%) |
-| XL | 5 | 15 | 0 | 0% (0% to 20%) |
-
-| Repo | Tasks | Attempts | Resolved | Rate, 95% interval |
-|---|---|---|---|---|
-| datacentersnearme | 15 | 45 | 17 | 38% (25% to 52%) |
-| grounded | 4 | 12 | 3 | 25% (9% to 53%) |
-| nightshift | 7 | 21 | 12 | 57% (37% to 76%) |
-| platform | 9 | 27 | 5 | 19% (8% to 37%) |
-| pq-tracker | 21 | 63 | 19 | 30% (20% to 42%) |
 
 #### claude:claude-haiku-5-5, rewritten statements, split
 
 | Statement from | Tasks | Attempts | Resolved | Rate, 95% interval |
 |---|---|---|---|---|
-| commit | 21 | 63 | 59 | 94% (85% to 98%) |
-| issue | 12 | 36 | 18 | 50% (34% to 66%) |
-| pull-request | 23 | 69 | 46 | 67% (55% to 77%) |
+| commit | 3 | 8 | 5 | 63% (31% to 86%) |
+| issue | 7 | 16 | 2 | 13% (3% to 36%) |
+| pull-request | 8 | 22 | 4 | 18% (7% to 39%) |
 
 | Size | Tasks | Attempts | Resolved | Rate, 95% interval |
 |---|---|---|---|---|
-| L | 12 | 36 | 14 | 39% (25% to 55%) |
-| M | 25 | 75 | 61 | 81% (71% to 89%) |
-| S | 14 | 42 | 42 | 100% (92% to 100%) |
-| XL | 5 | 15 | 6 | 40% (20% to 64%) |
+| L | 8 | 21 | 4 | 19% (8% to 40%) |
+| M | 6 | 14 | 5 | 36% (16% to 61%) |
+| S | 1 | 2 | 2 | 100% (34% to 100%) |
+| XL | 3 | 9 | 0 | 0% (0% to 30%) |
 
 | Repo | Tasks | Attempts | Resolved | Rate, 95% interval |
 |---|---|---|---|---|
-| datacentersnearme | 15 | 45 | 28 | 62% (48% to 75%) |
-| grounded | 4 | 12 | 3 | 25% (9% to 53%) |
-| nightshift | 7 | 21 | 18 | 86% (65% to 95%) |
-| platform | 9 | 27 | 18 | 67% (48% to 81%) |
-| pq-tracker | 21 | 63 | 56 | 89% (79% to 95%) |
-
-### claude:claude-haiku-5-5: rewritten statements against mined, 30 tasks in common
-
-Per-task resolve rate with the rewritten statements minus with the mined ones, averaged over tasks, with a 95% bootstrap interval over tasks.
-
-| Tasks | Count | Difference |
-|---|---|---|
-| Rewritten | 22 | +68 points (+50 to +85) |
-| Unchanged (same statement both times) | 8 | +0 points (+0 to +0) |
-| All | 30 | +50 points (+33 to +67) |
-
-### claude:claude-haiku-5-5: rewritten statements against mined, 56 tasks in common
-
-Per-task resolve rate with the rewritten statements minus with the mined ones, averaged over tasks, with a 95% bootstrap interval over tasks.
-
-| Tasks | Count | Difference |
-|---|---|---|
-| Rewritten | 44 | +49 points (+35 to +63) |
-| Unchanged (same statement both times) | 12 | +6 points (+0 to +14) |
-| All | 56 | +40 points (+27 to +52) |
-
+| datacentersnearme | 7 | 21 | 5 | 24% (11% to 45%) |
+| grounded | 3 | 9 | 0 | 0% (0% to 30%) |
+| nightshift | 2 | 4 | 2 | 50% (15% to 85%) |
+| platform | 3 | 6 | 0 | 0% (0% to 39%) |
+| pq-tracker | 3 | 6 | 4 | 67% (30% to 90%) |
