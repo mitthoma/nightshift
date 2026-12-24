@@ -155,6 +155,48 @@ The suite's baseline with every statement in its current form is 122 of 168 trie
 
 The finding, put plainly: this suite, as mined, mostly measured how much of the original request survived into the pull request or commit text. A fair version needs statements written for the agent, and checked against the tests for leaks like this.
 
+## Teams against one agent
+
+The question from [TEAMS.md](TEAMS.md): on the tasks one agent misses, does a team do better than one agent given about the same money? December 23 and 24, Haiku 5.5 throughout, on the 18 tasks that failed at least once in the 73% baseline, 3 tries per team.
+
+| Arm | Solved | Rate, 95% interval | Cost | Per solve |
+|---|---|---|---|---|
+| One agent, fresh tries | 47 of 208 | 23% (17% to 29%) | $3.92 | $0.083 |
+| Team of 2 | 14 of 54 | 26% (16% to 39%) | $1.40 | $0.100 |
+| Team of 4 | 15 of 54 | 28% (18% to 41%) | $1.60 | $0.107 |
+
+| Team | Against | Team | Solo | Difference, 95% interval | Tasks |
+|---|---|---|---|---|---|
+| Team of 2 | one try | 26% | 23% | +3 points (-2 to +8) | 18 |
+| Team of 2 | best of 2 tries | 26% | 29% | -3 points (-9 to +1) | 18 |
+| Team of 4 | one try | 28% | 23% | +5 points (0 to +11) | 18 |
+| Team of 4 | best of 4 tries | 28% | 34% | -7 points (-15 to +0) | 18 |
+
+**No.** A team of 2 or 4 lands where one agent lands. Against the best of k solo tries, the comparison a team has to win to be worth building, both teams come out behind, though the intervals touch zero. A team of 4 cost about 3 cents a try, so it was cheaper than four solo tries (about 8 cents) and dearer than one (about 2), and it still didn't do better than either by enough to show.
+
+Eleven of the 18 tasks were never solved by anyone: not in 11 or 12 fresh solo tries each, not by a team of 2 or 4. Splitting a task Haiku can't do doesn't make it doable. Every gain sits on the tasks it solves some of the time.
+
+### The comparison that would have lied
+
+The obvious solo baseline was the tries already paid for. They're the tries the 18 tasks were picked by: each task is on the list because at least one of them failed. On those tries Haiku solved 8 of 54 (15%). Fresh tries on the same tasks solved 23%. Against the old tries, teams of 2 and 4 looked 11 and 13 points better, which is just tasks passing on another roll of the dice. The fresh tries were run because of exactly that worry, and they're what the tables use.
+
+### How the teams failed
+
+From the trace reader (`node bench/trace.ts <run>.jsonl`), across the 108 team tries:
+
+| Tag | Group | Team of 2 | Team of 4 |
+|---|---|---|---|
+| Every part merged and the tests still failed | nobody checked the result | 38 | 29 |
+| The planner kept the task whole | set up wrong | 10 | 11 |
+| A part clashed with work already merged | agents worked against each other | 5 | 11 |
+| A worker changed nothing | agents worked against each other | 2 | 2 |
+
+The biggest number is the plainest: parts merged cleanly and the combined answer was wrong, and this team has nobody whose job is to run the tests on it. Clashes double going from 2 workers to 4, which is what you'd expect from more people editing the same few files. The planner chose not to split about one task in five, so some of the team tries were really solo tries with a planner's overhead.
+
+What it doesn't settle: one model, 18 tasks, 3 team tries each, and a team without a checker. The next team to try is one whose last step runs the tests on the merged answer and sends a failing part back. That's the cheapest fix for the biggest failure.
+
+Spend for all of it, December 23 and 24: about $8.10 of the $11 approved (the rerun of the trimmed statements, both teams, and 208 fresh solo tries). The transcripts and patches are on each run's `bench-results/` branch rather than here, to keep this repo small.
+
 ## The fleet runner
 
 `run.ts` does one attempt at a time. `fleet.ts` does many, which is what a team of agents needs and what a real run needs once attempts take minutes.
@@ -240,6 +282,7 @@ node bench/report.ts bench/results/controls/*.jsonl > bench/RESULTS.md
 | `TEAMS.md` | the plan for the teamwork eval and scaling curve, written before the paid runs |
 | `team.ts` | a team as one agent: planner, workers in their own copies, a three-way merge, a timeline |
 | `trace.ts` | the trace reader: one lane per agent, the critical path, and failure tags for team attempts |
+| `teams.ts` | teams against fresh solo tries: one try, and the best of k |
 | `sandbox/lo-up.py` | turns loopback on inside an empty network namespace, where there's no `ip` |
 
 Like the runner, nothing here has a runtime dependency: it all runs with plain `node`.
