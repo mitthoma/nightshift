@@ -16,7 +16,7 @@ on:
         type: string
         default: claude-haiku-5-5
       agent:
-        description: claude for one agent, or team:K for a planner and K workers (K from 1 to 16), all on the model above. The attempt budget is the whole team's.
+        description: claude for one agent, team:K for a planner and K workers (K from 1 to 16), or team:K+check to add a check of the merged answer with the repo's own tests and one repair, all on the model above. The attempt budget is the whole team's.
         type: string
         default: claude
       seeds:
@@ -141,7 +141,8 @@ jobs:
           case "$AGENT_KIND" in
             claude) agent="claude:$MODEL"; kind="" ;;
             team:[1-9]|team:1[0-6]) agent="$AGENT_KIND:claude:$MODEL"; kind="${AGENT_KIND/:/}-" ;;
-            *) echo "::error::agent must be claude or team:K with K from 1 to 16."; exit 1 ;;
+            team:[1-9]+check|team:1[0-6]+check) agent="$AGENT_KIND:claude:$MODEL"; k="${AGENT_KIND#team:}"; kind="team${k%+check}check-" ;;
+            *) echo "::error::agent must be claude, team:K or team:K+check, with K from 1 to 16."; exit 1 ;;
           esac
           name="$(date -u +%Y-%m-%d)-${kind}${MODEL//[^A-Za-z0-9.-]/_}-${STATEMENTS}-${GITHUB_RUN_ID}"
           echo "NAME=$name" >> "$GITHUB_ENV"

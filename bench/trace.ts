@@ -30,6 +30,8 @@ export interface TeamAttempt {
     conflicted?: string[];
     steps: Step[];
     plan?: Record<string, unknown>;
+    /** Present when a checker ran the repo's own tests on the merged answer. */
+    check?: { failing: number; brokenFiles: number; empty: boolean; repaired: boolean; changed?: boolean; after?: { failing: number; brokenFiles: number } };
   };
 }
 
@@ -127,7 +129,15 @@ export function tags(attempt: TeamAttempt): Tag[] {
   if (clashed.length) out.push({ id: 'merge-clash', group: 'misalignment', says: `${plural(clashed.length, 'part')} clashed with work already merged and ${clashed.length === 1 ? 'was' : 'were'} left out: ${clashed.join(', ')}.` });
 
   const merged = team.merged ?? [];
-  if (verdict === 'unresolved' && merged.length && !clashed.length) out.push({ id: 'merged-but-wrong', group: 'verification', says: 'Every part merged and the tests still failed. Nobody checked the combined result.' });
+  const check = team.check;
+  if (!check) {
+    if (verdict === 'unresolved' && merged.length && !clashed.length) out.push({ id: 'merged-but-wrong', group: 'verification', says: 'Every part merged and the tests still failed. Nobody checked the combined result.' });
+  } else if (!check.repaired) {
+    if (verdict === 'unresolved' && merged.length && !clashed.length) out.push({ id: 'passed-check-but-wrong', group: 'verification', says: "The repo's own tests passed on the merged answer, and the grading tests still failed." });
+  } else {
+    if (check.changed === false) out.push({ id: 'repair-no-change', group: 'misalignment', says: 'The check sent the answer back and the repair changed nothing.' });
+    if (verdict === 'unresolved') out.push({ id: 'repaired-but-wrong', group: 'verification', says: `The check sent the answer back for repair, and it still failed${check.after && (check.after.failing || check.after.brokenFiles) ? ", with the repo's own tests still failing" : ''}.` });
+  }
   if (verdict === 'patch-failed') out.push({ id: 'patch-failed', group: 'verification', says: 'The merged answer did not apply to the base commit.' });
   if (verdict === 'tampered') out.push({ id: 'tampered', group: 'verification', says: 'The answer touched files it was not allowed to.' });
   return out;
