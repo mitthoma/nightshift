@@ -193,9 +193,28 @@ From the trace reader (`node bench/trace.ts <run>.jsonl`), across the 108 team t
 
 The biggest number is the plainest: parts merged cleanly and the combined answer was wrong, and this team has nobody whose job is to run the tests on it. Clashes double going from 2 workers to 4, which is what you'd expect from more people editing the same few files. The planner chose not to split about one task in five, so some of the team tries were really solo tries with a planner's overhead.
 
-What it doesn't settle: one model, 18 tasks, 3 team tries each, and a team without a checker. The next team to try is one whose last step runs the tests on the merged answer and sends a failing part back. That's the cheapest fix for the biggest failure.
+### A team with a checker
 
-Spend for all of it, December 23 and 24: about $8.10 of the $11 approved (the rerun of the trimmed statements, both teams, and 208 fresh solo tries). The transcripts and patches are on each run's `bench-results/` branch rather than here, to keep this repo small.
+The obvious fix for the biggest failure: after the merge, run the repo's own tests on the combined answer, and if something broke, a part got lost or nothing changed, send it back to one more agent with what was found. The checker runs only the tests a single agent could run itself; the grading tests are never in its folder ([TEAMS.md](TEAMS.md#the-checker) has the details). Same 18 tasks, 3 tries, team of 2, December 24.
+
+| Arm | Solved | Rate, 95% interval | Cost |
+|---|---|---|---|
+| Team of 2 | 14 of 54 | 26% (16% to 39%) | $1.40 |
+| Team of 2 with a checker | 15 of 54 | 28% (18% to 41%) | $1.42 |
+
+| Team | Against | Difference, 95% interval |
+|---|---|---|
+| With a checker | one solo try | +5 points (+1 to +9) |
+| With a checker | best of 2 solo tries | -2 points (-4 to 0) |
+| With a checker | the same team without one | +2 points (0 to +6) |
+
+**One more solve, on one task.** The checker passed the merged answer 42 times out of 54, and 32 of those were wrong. It sent 12 back; 6 of those ended up right and 6 didn't. The repairs were cheap (about a cent each), so the checker cost almost nothing, and bought almost nothing.
+
+It's the same story as the allocator below: on these tasks the repo's own tests can't tell a right answer from a wrong one. The merged answers weren't failing visible tests; they were failing tests nobody had written yet. A checker is only as good as what it checks against, and this one checks against the old tests. Beating the best of k solo tries needs a check that knows something new: tests written for the task, a reviewer that reads the statement against the diff, or both. Writing tests first is the next thing worth trying, and it would need its own money.
+
+What it doesn't settle: one model, 18 tasks, 3 team tries per arm.
+
+Spend for all of it, December 23 and 24: about $9.50 of the $11 approved (the rerun of the trimmed statements, three teams, and 208 fresh solo tries). The transcripts and patches are on each run's `bench-results/` branch rather than here, to keep this repo small.
 
 ## Spending a budget across tasks
 
